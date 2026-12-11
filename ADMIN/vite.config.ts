@@ -2,9 +2,15 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
-  base: './', 
+  base: './',
+  esbuild: {
+    // Xoa toan bo console.*/debugger khoi build production, tranh lo du lieu
+    // qua DevTools console o moi truong thuc dung. Van giu nguyen khi chay
+    // `vite dev` (moi truong dev can log de debug).
+    drop: command === 'build' ? ['console', 'debugger'] : [],
+  },
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
@@ -23,6 +29,6 @@ export default defineConfig({
     }
   },
   // define: {
-  //   global: 'globalThis',  
+  //   global: 'globalThis',
   // },
-})
+}))

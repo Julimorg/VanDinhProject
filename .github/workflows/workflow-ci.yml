@@ -13,6 +13,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# Huy run cu khi co push/PR moi tren cung branch, tranh 2 run chay chong cheo
+# va ton phut CI mien phi.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -34,9 +40,12 @@ jobs:
         working-directory: ./BE
         run: chmod +x gradlew
 
-      - name: Build all modules (skip tests)
+      # Khong con "-x test" nua: hien chua co test nao trong cac module dang
+      # active (app/feature/shared) nen buoc nay van pass nhu cu, nhung tu
+      # luc nao co test duoc them vao, CI se tu dong chan deploy khi test do.
+      - name: Build all modules (incl. tests)
         working-directory: ./BE
-        run: ./gradlew :app:build -x test --parallel --configuration-cache
+        run: ./gradlew :app:build --parallel --configuration-cache
 
   docker-build-push:
     runs-on: ubuntu-latest
@@ -63,8 +72,12 @@ jobs:
   deploy:
     runs-on: self-hosted
     needs: docker-build-push
-    if: github.ref == 'refs/heads/main' 
+    if: github.ref == 'refs/heads/main'
     steps:
+      # QUAN TRONG: docker-compose.yml tren server nay phai co
+      # SPRING_PROFILES_ACTIVE=prod (bien env), neu khong app se chay voi
+      # profile "dev" mac dinh (xem BE/app/src/main/resources/application.properties)
+      # - tuc la lo log/SQL verbose, Swagger mo, cookie khong Secure.
       - name: Deploy
         run: |
           docker pull jianfong/van-dinh-be:latest
@@ -84,11 +97,21 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ./ADMIN/package-lock.json
 
+      - name: Install deps
+        working-directory: ./ADMIN
+        run: npm ci
+
+      # Bao cao loi lint nhung khong chan build - ADMIN hien co ~79 loi lint
+      # co san, chua the bat buoc pass ngay. Sua dan roi doi lai thanh buoc
+      # bat buoc (bo continue-on-error) sau.
+      - name: Lint (report only, not blocking yet)
+        working-directory: ./ADMIN
+        run: npm run lint
+        continue-on-error: true
+
       - name: Build Admin
         working-directory: ./ADMIN
-        run: |
-          npm ci
-          npm run build
+        run: npm run build
 
   user:
     runs-on: ubuntu-latest
@@ -102,8 +125,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ./USER/package-lock.json
 
+      - name: Install deps
+        working-directory: ./USER
+        run: npm ci
+
+      # Bao cao loi lint nhung khong chan build - USER hien co ~19 loi lint
+      # co san, chua the bat buoc pass ngay. Sua dan roi doi lai thanh buoc
+      # bat buoc (bo continue-on-error) sau.
+      - name: Lint (report only, not blocking yet)
+        working-directory: ./USER
+        run: npm run lint
+        continue-on-error: true
+
       - name: Build User
         working-directory: ./USER
-        run: |
-          npm ci
-          npm run build
+        run: npm run build
