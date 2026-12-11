@@ -5,7 +5,7 @@ import { notification_api } from "../../../Api/Api_Handler/notification_api";
 import type { IGetAllNotificationsResponse } from "../../../Interface/Notification/IGetAllNotifications";
 import type { IApiResponsePagination } from "../../../Interface/IApiResponsePagination";
 
-type NotificationsQueryParams = {
+export type NotificationsQueryParams = {
   isRead?: boolean;
   page?: number;
   size?: number;

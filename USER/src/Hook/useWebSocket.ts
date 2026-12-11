@@ -1,19 +1,19 @@
 import { useEffect, useReducer, useRef, useCallback } from 'react';
-import { Client, type IMessage } from '@stomp/stompjs';
+import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 
-type SubscriptionCallback = (message: any) => void;
+type SubscriptionCallback<T = unknown> = (message: T) => void;
 
 type State = {
     client: Client | null;
-    subscriptions: Map<string, any>;
+    subscriptions: Map<string, StompSubscription>;
     isConnected: boolean;
 }
 
 type Action =
     | { type: 'SET_CLIENT'; payload: Client }
     | { type: 'SET_CONNECTED'; payload: boolean }
-    | { type: 'ADD_SUBSCRIPTION'; payload: { destination: string; subscription: any } }
+    | { type: 'ADD_SUBSCRIPTION'; payload: { destination: string; subscription: StompSubscription } }
     | { type: 'REMOVE_SUBSCRIPTION'; payload: string }
     | { type: 'CLEAR_ALL' };
 
@@ -248,7 +248,7 @@ export const useWebSocketService = (
     }, [webSocketUrl, clearConnectionGuard, resetConnectingState]);
 
     const subscribe = useCallback(
-        (destination: string, callback: SubscriptionCallback) => {
+        <T = unknown>(destination: string, callback: SubscriptionCallback<T>) => {
             const client = clientRef.current;
 
             if (!client || !client.connected) {
@@ -279,7 +279,7 @@ export const useWebSocketService = (
         [state.subscriptions]
     );
 
-    const send = useCallback((destination: string, body: Record<string, any> = {}) => {
+    const send = useCallback((destination: string, body: Record<string, unknown> = {}) => {
         const client = clientRef.current;
 
         if (!client || !client.connected) {

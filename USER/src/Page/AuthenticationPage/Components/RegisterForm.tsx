@@ -41,13 +41,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
 
 
   const onFinish = async (values: RegisterFormData) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { confirmPassword, ...rest } = values;
 
     const formattedValues: IRegisterRequest = {
-      ...values,
-      userName: values.userName,
+      ...rest,
       userDob: dayjs(values.userDob).format('YYYY-MM-DD'),
     };
-    delete (formattedValues as any).confirmPassword;
     register(formattedValues);
   };
 

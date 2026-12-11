@@ -132,7 +132,7 @@ const Pager: React.FC<{
     if (totalPages <= 1) return [];
     const windowSize = 5;
     let start = Math.max(0, page - Math.floor(windowSize / 2));
-    let end = Math.min(totalPages - 1, start + windowSize - 1);
+    const end = Math.min(totalPages - 1, start + windowSize - 1);
     start = Math.max(0, end - windowSize + 1);
     const arr: number[] = [];
     for (let i = start; i <= end; i++) arr.push(i);
@@ -205,7 +205,13 @@ const SupplierDetailPage: React.FC = () => {
 
   const supplier = supplierRes?.data;
   const pageData = colorRes?.data;
-  const colors: IGetAllColor[] = Array.isArray(pageData?.content) ? pageData.content : [];
+  // useMemo de giu nguyen reference khi khong co du lieu moi - neu khong, moi
+  // render se tao mang [] moi, khien cac useMemo phia duoi (albumGroups,
+  // displayedColors, tabItems...) tinh lai du lieu khong doi.
+  const colors: IGetAllColor[] = useMemo(
+    () => (Array.isArray(pageData?.content) ? pageData.content : []),
+    [pageData?.content]
+  );
   const totalElements = pageData?.page?.totalElements ?? 0;
   const totalPages = pageData?.page?.totalPages ?? 0;
 

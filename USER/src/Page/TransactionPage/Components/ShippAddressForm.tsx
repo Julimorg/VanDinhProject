@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Form, Input, Select, Card, Switch, Space, Typography, type FormInstance } from 'antd';
 import { HomeOutlined } from '@ant-design/icons';
 import { useVietnamAddress } from '../../../Hook/useVietNamAddress';
@@ -19,7 +19,7 @@ const ShippingAddressForm: React.FC<Props> = ({ form }) => {
   const { data: districts = [], isLoading: loadingDistricts } = useVietnamAddress().useDistricts(provinceCode);
   const { data: wards = [], isLoading: loadingWards } = useVietnamAddress().useWards(districtCode);
 
-  const updateAutoAddress = () => {
+  const updateAutoAddress = useCallback(() => {
     if (manualMode) return;
     const detail = form.getFieldValue('detailAddress') || '';
     const ward = wards.find(w => w.code === form.getFieldValue('wardCode'))?.name || '';
@@ -27,7 +27,7 @@ const ShippingAddressForm: React.FC<Props> = ({ form }) => {
     const province = provinces.find(p => p.code === provinceCode)?.name || '';
     const full = [detail, ward, district, province].filter(Boolean).join(', ');
     form.setFieldsValue({ fullAddress: full });
-  };
+  }, [manualMode, form, wards, districts, provinces, districtCode, provinceCode]);
 
   const handleManualChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     form.setFieldsValue({ fullAddress: e.target.value });
@@ -35,7 +35,7 @@ const ShippingAddressForm: React.FC<Props> = ({ form }) => {
 
   useEffect(() => {
     if (!manualMode) updateAutoAddress();
-  }, [provinceCode, districtCode, wards, manualMode]);
+  }, [manualMode, updateAutoAddress]);
 
   return (
     <Card

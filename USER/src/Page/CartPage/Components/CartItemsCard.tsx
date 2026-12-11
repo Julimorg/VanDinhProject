@@ -11,7 +11,7 @@ interface CartItem {
     productCode: string;
     productVolume: string;
     productUnit: string;
-    productPrice: string;
+    productPrice: number;
     productQuantity: number;
   };
 }
@@ -108,10 +108,10 @@ const CartItemsCard: React.FC<CartItemsCardProps> = ({
 
                 <div className="text-right">
                   <p className="text-lg font-bold text-blue-600">
-                    {formatCurrency(parseFloat(item.product.productPrice) * item.product.productQuantity)}
+                    {formatCurrency(item.product.productPrice * item.product.productQuantity)}
                   </p>
                   <p className="text-sm text-gray-500">
-                    {formatCurrency(parseFloat(item.product.productPrice))} / {item.product.productUnit}
+                    {formatCurrency(item.product.productPrice)} / {item.product.productUnit}
                   </p>
                 </div>
               </div>

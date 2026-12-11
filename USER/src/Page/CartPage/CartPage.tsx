@@ -10,6 +10,7 @@ import CartItemsCard from './Components/CartItemsCard';
 import OrderSummary from './Components/OrderSummary';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../Middleware/useAuthStoreWithLocal';
+import type { CartItemDetailResponse } from '../../Interface/Cart/IGetCart';
 
 const CartPage: React.FC = () => {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ const CartPage: React.FC = () => {
     },
   });
   const setCartCount = useCartStore((state) => state.setCartCount);
-  const [localCart, setLocalCart] = useState<any[]>([]);
+  const [localCart, setLocalCart] = useState<CartItemDetailResponse[]>([]);
 
   useEffect(() => {
     if (cartResponse?.data?.items) {
@@ -39,14 +40,14 @@ const CartPage: React.FC = () => {
       );
       setCartCount(totalQuantity);
     }
-  }, [cartResponse?.data?.items]);
+  }, [cartResponse?.data?.items, setCartCount]);
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
   const calculateTotal = () =>
     localCart.reduce(
-      (total, item) => total + parseFloat(item.product.productPrice) * item.product.productQuantity,
+      (total, item) => total + item.product.productPrice * item.product.productQuantity,
       0
     );
 

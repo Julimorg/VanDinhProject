@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Card, Badge, Empty, Button, Segmented, Pagination } from 'antd';
 import { BellOutlined, CheckCircleOutlined, CheckOutlined, MailOutlined } from '@ant-design/icons';
 import type { NotificationType } from '../../Interface/Notification/INotification';
-import { useGetAllNotifications } from './Hook/useGetAllNotifications';
+import { useGetAllNotifications, type NotificationsQueryParams } from './Hook/useGetAllNotifications';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useMarkNotificationAsRead } from '../../Components/Header/Hook/useMarkNotificationAsRead';
@@ -23,7 +23,7 @@ const NotificationPage: React.FC = () => {
   const markAsRead = useMarkNotificationAsRead(userId);
 
   const queryParams = useMemo(() => {
-    const params: any = {
+    const params: NotificationsQueryParams = {
       page: page - 1,
       size: PAGE_SIZE,
     };
@@ -145,7 +145,7 @@ const NotificationPage: React.FC = () => {
             <Segmented
               value={filter}
               onChange={(v) => {
-                setFilter(v as any);
+                setFilter(v as 'all' | 'unread' | 'read');
                 setPage(1);
               }}
               block

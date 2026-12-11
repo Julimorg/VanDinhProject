@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Form, Input, Button, Typography, message } from 'antd';
+import { Form, Input, Button, Typography, message, type InputRef } from 'antd';
 import { MailOutlined, LockOutlined } from '@ant-design/icons';
 import { useVerifyEmail } from '../Hook/useVerifyEmail';
 import { useVerifyOpt } from '../Hook/useVerifyOpt';
@@ -18,12 +18,12 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
   const [userEmail, setUserEmail] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = [
-    useRef<any>(null),
-    useRef<any>(null),
-    useRef<any>(null),
-    useRef<any>(null),
-    useRef<any>(null),
-    useRef<any>(null),
+    useRef<InputRef>(null),
+    useRef<InputRef>(null),
+    useRef<InputRef>(null),
+    useRef<InputRef>(null),
+    useRef<InputRef>(null),
+    useRef<InputRef>(null),
   ];
 
   const { mutate: verifyEmail, isPending: isVerifyingEmail } = useVerifyEmail({
@@ -64,7 +64,7 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
     }
   }, [step]);
 
-  const handleSendCode = async (values: any) => {
+  const handleSendCode = async (values: { email: string }) => {
     setUserEmail(values.email);
     verifyEmail(values.email);
   };
@@ -117,7 +117,7 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
     verifyOpt({ email: userEmail, otp: otpCode });
   };
 
-  const handleResetPassword = async (values: any) => {
+  const handleResetPassword = async (values: { newPassword: string; confirmNewPassword: string }) => {
     const resetData = {
       email: userEmail,
       password: values.newPassword,
