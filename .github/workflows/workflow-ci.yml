@@ -10,6 +10,7 @@ on:
       - "hotfix/**"
       - "chore/**"
       - "refactor/**"
+      - "dev/**"
   pull_request:
     branches: [ "main" ]
 
