@@ -3,16 +3,19 @@ import { QueryKeys } from '@/Constant/query-key';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 
-export const useDeletePurchaseOrderItem = (itemId: string) => {
+export const useDeletePurchaseOrderItem = (purchaseOrderId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (itemId: string) => {
       return await docApi.DeletePurchaseOrderItem(itemId);
     },
-    onSuccess: (_, itemId) => {
+    onSuccess: () => {
       message.success('Xoá sản phẩm thành công!');
-      queryClient.invalidateQueries({queryKey: [QueryKeys.GET_PURCHASE_DETAIL, itemId], }); 
+      // Invalidate theo purchaseOrderId (dung dung key cua useGetPurchaseOrderDetail) -
+      // truoc day dung nham itemId (id cua item vua xoa) nen khong khop query key,
+      // danh sach san pham trong phieu nhap kho se khong tu refetch sau khi xoa.
+      queryClient.invalidateQueries({queryKey: [QueryKeys.GET_PURCHASE_DETAIL, purchaseOrderId], });
     },
     onError: (error: any) => {
       console.error('Lỗi khi xoá sản phẩm:', error);

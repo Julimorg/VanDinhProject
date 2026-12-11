@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { ConfigProvider, message, Select } from 'antd';
+import { ConfigProvider, Select } from 'antd';
 import { PlusOutlined, InboxOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { useGetAllPurchaseOrders } from './Hooks/useGetPurchaseOrder';
@@ -53,7 +53,6 @@ const PurchaseOrderPage: React.FC = () => {
   const handleView = (order: Order) => {
   navigate(`/inventory/${order.purchaseOrderId}`);
 };
-  const handleEdit = (order: Order) => message.success(`Chỉnh sửa: ${order.poCode}`);
 
   return (
     <ConfigProvider
@@ -145,7 +144,6 @@ const PurchaseOrderPage: React.FC = () => {
             loading={isLoading}
             isFetching={isFetching}
             onView={handleView}
-            onEdit={handleEdit}
           />
 
           <CreatePurchaseOrderModal

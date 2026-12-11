@@ -6,7 +6,6 @@ import { useUpdateOrder } from '../Hook/useUpdateOrder';
 import { useGetUserSelections } from '../Hook/useGetUserSelection';
 import { docApi } from '@/Api/docApi';
 import type { IUpdateOrderRequest } from '@/Interface/Order/IUpdateOrder';
-import type { IGetOrderDetailResponse } from '@/Interface/Order/IGetOrderDetail';
 import { toast } from 'react-toastify';
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -31,7 +30,6 @@ const UpdateOrderModal: React.FC<UpdateOrderModalProps> = ({
   onSuccess,
 }) => {
   const [form] = Form.useForm<UpdateOrderForm>();
-  const [orderData, setOrderData] = useState<IGetOrderDetailResponse | null>(null);
   const [loadingOrder, setLoadingOrder] = useState(false);
 
   const { data: userData, isLoading: loadingUsers } = useGetUserSelections();
@@ -56,13 +54,12 @@ const UpdateOrderModal: React.FC<UpdateOrderModalProps> = ({
       try {
         setLoadingOrder(true);
         const res = await docApi.GetOrderDetail(orderId);
-        setOrderData(res.data);
         form.setFieldsValue({
           userId: res.data.id,
           paymentMethod: res.data.paymentMethod ?? 'CASH',
           shipAddress: res.data.shipAddress ?? '',
         });
-      } catch (err) {
+      } catch {
         message.error('Không thể load chi tiết đơn hàng');
       } finally {
         setLoadingOrder(false);
@@ -70,7 +67,7 @@ const UpdateOrderModal: React.FC<UpdateOrderModalProps> = ({
     };
 
     fetchOrderDetail();
-  }, [open, orderId]);
+  }, [open, orderId, form]);
 
   const handleSubmit = async () => {
     try {

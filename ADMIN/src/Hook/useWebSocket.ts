@@ -65,12 +65,22 @@ export const useWebSocketService = (
     // Timeout riêng cho việc "chờ kết nối thành công", khác với connectTimeoutRef
     // (dùng để debounce trước khi bắt đầu connect).
     const connectionGuardRef = useRef<NodeJS.Timeout | null>(null);
+    // Mirror cua state.subscriptions - effect unmount-cleanup o duoi chay
+    // dung 1 lan (deps []), nen closure cua no se "dong bang" state.subscriptions
+    // tai luc mount (luc do luon rong) neu doc truc tiep tu state. Doc qua ref
+    // nay thay vi state de luc unmount luon lay dung danh sach subscription
+    // hien tai, tranh bo sot unsubscribe (memory/socket leak).
+    const subscriptionsRef = useRef(state.subscriptions);
 
     // Luôn cập nhật ref khi callback thay đổi
     useEffect(() => {
         onConnectRef.current = onConnectCallback;
         onErrorRef.current = onErrorCallback;
     }, [onConnectCallback, onErrorCallback]);
+
+    useEffect(() => {
+        subscriptionsRef.current = state.subscriptions;
+    }, [state.subscriptions]);
 
     // Helper: dọn timeout guard và reset trạng thái "đang connect"
     const clearConnectionGuard = useCallback(() => {
@@ -360,7 +370,7 @@ export const useWebSocketService = (
             if (clientRef.current) {
                 try {
                     // Unsubscribe all
-                    state.subscriptions.forEach(sub => {
+                    subscriptionsRef.current.forEach(sub => {
                         try {
                             sub.unsubscribe();
                         // eslint-disable-next-line @typescript-eslint/no-unused-vars

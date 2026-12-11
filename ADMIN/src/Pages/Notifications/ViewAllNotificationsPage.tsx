@@ -7,7 +7,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/vi';
 import { useGetAllNotifications } from './Hook/userGetAllNotifications';
 import { IGetAllNotifications } from '@/Interface/Notification/IGetAllNotification';
-import { Card, List, Skeleton, Space, Tag, Typography, message } from 'antd';
+import { Card, List, Skeleton, Space, Tag, Typography } from 'antd';
 import NotificationHeader from './Components/NotificationHeader';
 import NotificationFilters from './Components/NotificationFilter';
 import NotificationEmpty from './Components/NotificationEmpty';

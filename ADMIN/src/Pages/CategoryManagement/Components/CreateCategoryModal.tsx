@@ -1,7 +1,6 @@
 import React from 'react';
-import { Modal, Form, Input, Upload, Button, message, Image } from 'antd';
+import { Modal, Form, Input, Upload, message } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
-import type { UploadProps } from 'antd/es/upload';
 import { useCreateCategory } from '../Hook/useCreateCategory';
 import { ICreateCategoryRequest } from '@/Interface/Category/ICreateCategory';
 
@@ -37,18 +36,6 @@ const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({ open, onCance
 
     console.log('Tạo danh mục với dữ liệu:', body);
     createCategory(body);
-  };
-
-  
-  const uploadProps: UploadProps = {
-    name: 'categoryImage',
-    listType: 'picture-card',
-    maxCount: 1,
-    beforeUpload: () => false, 
-    onRemove: (file) => {
-      console.log('Xóa ảnh:', file);
-      return true;
-    },
   };
 
   return (

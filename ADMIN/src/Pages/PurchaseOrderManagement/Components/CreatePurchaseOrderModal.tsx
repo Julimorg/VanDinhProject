@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Modal, Input, Button } from "antd";
 import {
   InboxOutlined, InfoCircleOutlined, ShopOutlined,
-  UserOutlined, FileTextOutlined, BarcodeOutlined,
+  FileTextOutlined, BarcodeOutlined,
   CheckOutlined, CalendarOutlined,
 } from "@ant-design/icons";
 import { toast } from "react-toastify";

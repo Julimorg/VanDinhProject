@@ -2,7 +2,7 @@ export type IChemicalDetail = {
 
     productId: string,
     
-    chemicalType: String;
+    chemicalType: string;
 
     volume: string;
 

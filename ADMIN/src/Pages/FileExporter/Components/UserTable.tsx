@@ -20,8 +20,6 @@ interface UserTableProps {
   onPageChange: (page: number, pageSize: number) => void;
   selectedUserId: string | null;
   onSelectUser: (userId: string) => void;
-  searchTerm?: string;
-  onSearchChange?: (value: string) => void;
 }
 
 const UserTable: React.FC<UserTableProps> = ({
@@ -32,8 +30,6 @@ const UserTable: React.FC<UserTableProps> = ({
   onPageChange,
   selectedUserId,
   onSelectUser,
-  searchTerm,
-  onSearchChange,
 }) => {
   const columns: ColumnsType<IUsersResponse> = [
     {

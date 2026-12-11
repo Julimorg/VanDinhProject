@@ -1,5 +1,5 @@
 export type IApiResponsePagination<T> = {
-    content: T,
+    content: T[],
     page: ApiPagination
 }
 

@@ -118,7 +118,6 @@ const OrderDetailPage: React.FC = () => {
   const order      = data?.data;
   const orderItems: IOrderItemDetail[] = order?.items || [];
   const totalQty   = orderItems.reduce((s, i) => s + i.quantity, 0);
-  const totalAmt   = orderItems.reduce((s, i) => s + i.productPrice * i.quantity, 0);
 
   if (error) console.error(error);
 

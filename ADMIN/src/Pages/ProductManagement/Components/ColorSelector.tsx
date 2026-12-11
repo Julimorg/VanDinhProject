@@ -17,12 +17,9 @@ const ColorSelector: React.FC<ColorSelectorProps> = ({supplierId }) => {
     enabled: !!supplierId,
   });
 
-  const colors: IGetColorSelectionResponse[] = Array.isArray(colorData?.data)
-    ? colorData.data
-    : colorData?.data ? [colorData.data] : [];
-
-  
-//   console.log('Colors loaded for supplier:', supplierId, colors.length);
+  // IGetColorSelectionResponse la mot mang {colorId, colorName, colorCode}[] -
+  // khong can bao boc/kiem tra Array.isArray gi them.
+  const colors: IGetColorSelectionResponse = colorData?.data ?? [];
 
   return (
     <Col xs={24} lg={12}>
@@ -48,7 +45,7 @@ const ColorSelector: React.FC<ColorSelectorProps> = ({supplierId }) => {
           }
           style={{ width: '100%' }}
         >
-          {colors.map((color: IGetColorSelectionResponse) => (
+          {colors.map((color) => (
             <Option key={color.colorId} value={color.colorId}>
               {color.colorName} ({color.colorCode})
             </Option>

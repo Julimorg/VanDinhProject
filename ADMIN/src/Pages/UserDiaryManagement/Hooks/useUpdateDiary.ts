@@ -1,7 +1,6 @@
 import { docApi } from "@/Api/docApi";
 import { QueryKeys } from "@/Constant/query-key";
 import { IUpdateDiaryReq } from "@/Interface/Diary/UpdateDiary";
-import { IUpdatePurchaseOrder } from "@/Interface/Inventory/UpdatePurchaseOrder";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { message } from "antd";
 
@@ -20,7 +19,7 @@ export const useUpdateDiary = () => {
     }) => {
       return await docApi.UpdateDiary(userId, diaryId, payload);
     },
-    onSuccess: (_) => {
+    onSuccess: () => {
       message.success('Cập nhật phiếu nhật kí thành công!');
      queryClient.invalidateQueries({queryKey: [QueryKeys.GET_ALL_DIARY]});
     },

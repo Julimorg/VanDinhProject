@@ -32,7 +32,7 @@ const UpdateDiaryItemModal: React.FC<UpdateDiaryItemModalProps> = ({
         volume:      initialValues.volume   ?? '',
       });
     }
-  }, [open, initialValues]);
+  }, [open, initialValues, form]);
 
   const handleSubmit = async () => {
     const values = await form.validateFields();

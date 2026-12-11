@@ -41,7 +41,6 @@ const SendNotificationPage: React.FC = () => {
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const onlineUsers = useOnlineStatusStore((state) => state.onlineUsers);
-  const isUserOnline = useOnlineStatusStore((state) => state.isUserOnline);
 
   const [pageInfo, setPageInfo] = useState({
     size: 10,

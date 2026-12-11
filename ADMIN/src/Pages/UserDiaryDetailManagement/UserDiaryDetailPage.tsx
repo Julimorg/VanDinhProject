@@ -39,7 +39,7 @@ const UserDiaryDetailPage: React.FC = () => {
       toast.error(`❌ ${msg}`, { position: 'top-right', autoClose: 4000 });
       navigate(`/diary/${userId}`);
     }
-  }, [isError]);
+  }, [isError, error, navigate, userId]);
 
   const detail = data?.data ? mapDetail(data.data) : null;
 

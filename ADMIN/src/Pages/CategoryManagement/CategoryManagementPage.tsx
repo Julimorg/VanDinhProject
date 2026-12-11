@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
-import { Table, Pagination, Input, Button, Space, Typography, Image, Card, Modal, Row, Col, Grid, Spin, } from 'antd';
+import { Table, Pagination, Input, Button, Space, Typography, Image, Card, Row, Col, Grid, Spin, } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { SearchOutlined, CalendarOutlined, SortAscendingOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, } from '@ant-design/icons';
-import { useAuthStore } from '@/Store/IAuth';
-import CreateCategoryModal from './Components/CreateCategoryModal';
-import CategoryDetail from './Components/CategoryDetai';
 import EditCategoryModal from './Components/EditCategoryModal';
-import type { IGetCategoryDetailResponse } from '@/Interface/Category/IGetCategoryDetail';
+import CreateCategoryModal from './Components/CreateCategoryModal';
 import { useGetAllCategory } from './Hook/useGetCategory';
 import { useDebounce } from '@/Hook/useDebounce';
 import DeleteCategoryModal from './Components/DeleteCategoryModal';
@@ -30,7 +27,6 @@ const CategoryManagementPage: React.FC = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedCategoryForDelete, setSelectedCategoryForDelete] = useState<any>(null);
 
-  const [currentPage, setCurrentPage] = useState<number>(0);
   const [page, setPage] = useState({
     size: 10,
     number: 0,
@@ -172,10 +168,6 @@ const CategoryManagementPage: React.FC = () => {
       responsive: ['xs', 'sm', 'md', 'lg'],
     },
   ];
-  const handleCreateCategory = (values: any) => {
-    console.log('New Category:', values);
-    setIsCreateModalOpen(false);
-  };
 
   // const handleSearch = (value: string) => {
   //   setSearchTerm(value);
@@ -200,16 +192,6 @@ const CategoryManagementPage: React.FC = () => {
   //     item.categoryName.toLowerCase().includes(searchTerm.toLowerCase()) ||
   //     item.categoryDescription.toLowerCase().includes(searchTerm.toLowerCase())
   // );
-
-
-  const clearTokens = useAuthStore((s) => s.clearTokens);
-
-  const handleLogout = () => {
-    clearTokens();
-    localStorage.clear(); // Xóa toàn bộ cache frontend
-    sessionStorage.clear();
-    window.location.href = '/login';
-  };
 
   return (
     <div className="min-h-screen bg-gray-50 py-6 px-4 sm:px-6 lg:px-8">

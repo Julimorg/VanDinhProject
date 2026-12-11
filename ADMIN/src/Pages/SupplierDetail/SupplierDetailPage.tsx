@@ -94,7 +94,14 @@ const SupplierDetailPage: React.FC = () => {
 
   const supplier = supplierRes?.data;
   const pageData = colorRes?.data;
-  const colors: IGetAllColor[] = Array.isArray(pageData?.content) ? pageData.content : [];
+  // Memo hoa de giu nguyen reference giua cac render khi data khong doi -
+  // cac useMemo ben duoi deu phu thuoc vao "colors", neu khong memo o day
+  // thi ca mang [] fallback cung tao object moi moi render, lam vo hieu
+  // memoization cua tat ca hook phia sau.
+  const colors: IGetAllColor[] = useMemo(
+    () => (Array.isArray(pageData?.content) ? pageData.content : []),
+    [pageData]
+  );
   const totalElements = pageData?.page?.totalElements ?? 0;
 
   const { albumGroups, albumMeta, unassignedColors } = useMemo(() => {

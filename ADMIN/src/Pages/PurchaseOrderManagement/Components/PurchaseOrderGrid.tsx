@@ -10,7 +10,6 @@ interface Props {
   loading: boolean;
   isFetching: boolean;
   onView: (o: Order) => void;
-  onEdit: (o: Order) => void;
 }
 
 const gridStyle: React.CSSProperties = {
@@ -19,7 +18,7 @@ const gridStyle: React.CSSProperties = {
   gap: 16,
 };
 
-const PurchaseOrderGrid: React.FC<Props> = ({ orders, loading, isFetching, onView, onEdit }) => {
+const PurchaseOrderGrid: React.FC<Props> = ({ orders, loading, isFetching, onView }) => {
   if (loading) {
     return (
       <div style={gridStyle}>
@@ -49,7 +48,7 @@ const PurchaseOrderGrid: React.FC<Props> = ({ orders, loading, isFetching, onVie
       )}
       <div style={gridStyle}>
         {orders.map((order) => (
-          <PurchaseOrderCard key={order.purchaseOrderId} order={order} onView={onView} onEdit={onEdit} />
+          <PurchaseOrderCard key={order.purchaseOrderId} order={order} onView={onView} />
         ))}
       </div>
     </div>

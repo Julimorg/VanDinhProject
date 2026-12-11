@@ -14,7 +14,6 @@ interface DateRangePickerProps {
   onExport: () => void;
   isExportEnabled: boolean;
   isLoading?: boolean;
-  userId: string | null;
 }
 
 const DateRangePicker: React.FC<DateRangePickerProps> = ({
@@ -25,7 +24,6 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
   onExport,
   isExportEnabled,
   isLoading = false,
-  userId,
 }) => {
   const disabledDate: RangePickerProps['disabledDate'] = (current) => {
     return current && current > dayjs().endOf('day');

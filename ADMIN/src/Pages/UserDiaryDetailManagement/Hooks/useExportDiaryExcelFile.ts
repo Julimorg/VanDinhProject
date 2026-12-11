@@ -1,7 +1,6 @@
 
 import { docApi } from '@/Api/docApi';
 import { useMutation } from '@tanstack/react-query';
-import { message } from 'antd';
 import { toast } from 'react-toastify';
 
 const downloadEXCELFromBase64 = (base64: string, filename: string) => {
@@ -28,7 +27,7 @@ export const useExportDiaryExcelFile = () => {
     mutationFn: async ({ userId, diaryId }: { userId: string; diaryId: string }) => {
       return await docApi.ExportDiaryExcelFile(userId, diaryId);
     },
-    onSuccess: (response: any, { userId, diaryId }: { userId: string; diaryId: string }) => {
+    onSuccess: (response: any, { diaryId }: { userId: string; diaryId: string }) => {
 
       const base64 = response?.data ?? response;
       downloadEXCELFromBase64(base64, `phieu-nhap-kho-${diaryId}.xlsx`);

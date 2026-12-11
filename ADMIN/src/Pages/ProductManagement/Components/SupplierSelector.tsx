@@ -10,7 +10,7 @@ interface SupplierSelectorProps {
   form: FormInstance;
 }
 
-const SupplierSelector: React.FC<SupplierSelectorProps> = ({ form }) => {
+const SupplierSelector: React.FC<SupplierSelectorProps> = () => {
   const [dropdownVisible, setDropdownVisible] = useState(false);
 
   const { data: supplierData, isLoading: supplierLoading } = useGetSupplierSelections({

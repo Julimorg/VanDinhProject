@@ -1,6 +1,6 @@
 export type ICreateOrderRequest = {
     id: string;
-    shipAddress: String;
+    shipAddress: string;
     paymentMethod: 'CASH' | 'VN_PAY' | 'PAY_PAL';
     orderItems: { productId: string; quantity: number }[];
 }

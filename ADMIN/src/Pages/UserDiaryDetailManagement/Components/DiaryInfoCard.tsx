@@ -12,13 +12,6 @@ interface DiaryInfoCardsProps {
   data: GetDiaryDetailRes;
 }
 
-const fmtDate = (iso: string) => {
-  if (!iso) return '—';
-  const [, m, d] = iso.split('-');
-  const date = new Date(iso);
-  return `${d}/${m}/${date.getFullYear()}`;
-};
-
 const fmtDateTime = (iso: string) => {
   if (!iso) return '—';
   const d = new Date(iso);

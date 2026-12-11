@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Select, Empty, Button, Skeleton } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -9,7 +9,6 @@ import DiaryStatsRow from './Components/DiaryStat';
 import { IGetDiaryResponse } from '@/Interface/Diary/GetDiary';
 import { GetDiaryRes, DiaryStatus, DiaryFilterParams, DEFAULT_FILTER } from './Hooks/diary';
 import { useGetAllDiary } from './Hooks/useGetAllDiary';
-import { toast } from 'react-toastify';
 import { CreateDiaryModal } from './Components/CreateDiaryModal';
 
 const mapDiary = (d: IGetDiaryResponse): GetDiaryRes => ({
@@ -80,11 +79,6 @@ const UserDiaryPage: React.FC = () => {
   const navigate = useNavigate();
   const [openCreate, setOpenCreate] = useState(false);
   const [params, setParams] = useState<DiaryFilterParams>(DEFAULT_FILTER);
-  
-
-  const handleDelete = () => {
-    toast.error('Tính năng xóa nhật ký hiện chưa khả dụng', { autoClose: 3000 });
-  };
 
   const { data, isLoading, isFetching } = useGetAllDiary(
     userId ?? '',
@@ -124,7 +118,6 @@ const UserDiaryPage: React.FC = () => {
   const resetFilter = useCallback(() => setParams(DEFAULT_FILTER), []);
 
   const handleView = (d: GetDiaryRes) => navigate(`/diary/${userId}/${d.id}`);
-  const handleEdit = (d: GetDiaryRes) => navigate(`/diary/${userId}/${d.id}/edit`);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -223,8 +216,6 @@ const UserDiaryPage: React.FC = () => {
                   key={d.id}
                   diary={d}
                   onNavigate={handleView}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
                 />
               ))}
             </div>

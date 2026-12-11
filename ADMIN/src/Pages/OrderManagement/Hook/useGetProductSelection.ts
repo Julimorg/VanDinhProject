@@ -1,6 +1,5 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import { QueryKeys } from "@/Constant/query-key";
-import { IApiResponsePagination } from "@/Interface/IApiResponsePagination";
 import { IApiResponse } from "@/Interface/IApiResponse";
 import { IGetProductSelectionResponse } from "@/Interface/Product/IGetProductSelection";
 import { docApi } from "@/Api/docApi";

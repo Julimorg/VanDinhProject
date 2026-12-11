@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, InputNumber, Button, message, Space } from 'antd';
+import { Modal, Form, InputNumber, Button, Space } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import type { IGetAllProductResponse } from '@/Interface/Product/IGetAllProducts';
 import { useUpdateProductQuantity } from '../Hook/useUpdateProductQuantity';

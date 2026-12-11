@@ -5,7 +5,6 @@ import {
   CheckOutlined, InfoCircleOutlined, WarningOutlined,
   BgColorsOutlined, CalendarOutlined, HistoryOutlined,
   AppstoreOutlined, CalendarOutlined as CalendarIcon,
-  FolderOutlined,
 } from "@ant-design/icons";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";

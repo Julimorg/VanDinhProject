@@ -94,8 +94,6 @@ const FileExporterPage: React.FC = () => {
             onPageChange={handlePageChange}
             selectedUserId={userId}
             onSelectUser={handleSelectUser}
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
           />
 
           {/* Date Range Section */}
@@ -107,7 +105,6 @@ const FileExporterPage: React.FC = () => {
             onExport={handleExportExcel}
             isExportEnabled={isExportEnabled}
             isLoading={isExporting}
-            userId={userId}
           />
         </Space>
       </Card>

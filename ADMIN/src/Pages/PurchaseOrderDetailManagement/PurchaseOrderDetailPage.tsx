@@ -19,7 +19,7 @@ const PurchaseOrderDetailPage: React.FC = () => {
       toast.error('Không tìm thấy phiếu nhập kho');
       navigate('/inventory');
     }
-  }, [isError]);
+  }, [isError, navigate]);
 
   if (isLoading) {
     return (

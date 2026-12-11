@@ -19,7 +19,6 @@ import UpdateProfileModal from './Components/UpdateProfileModal';
 
 const MyProfile: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   const isTabletOrMobile = useMediaQuery({ query: '(max-width: 1024px)' });
 
@@ -34,15 +33,13 @@ const MyProfile: React.FC = () => {
     setIsModalVisible(true);
   };
 
-  // Hàm đóng modal và reset loading
+  // Hàm đóng modal
   const handleCancel = () => {
     setIsModalVisible(false);
-    setLoading(false);
   };
 
   // Hàm xử lý update thành công từ modal (callback)
   const handleUpdateSuccess = () => {
-    setLoading(false);
     handleCancel();
     // Có thể refetch data nếu cần (sử dụng mutate từ hook nếu có)
   };
@@ -121,7 +118,6 @@ const MyProfile: React.FC = () => {
         onCancel={handleCancel}
         initialData={data?.data}
         onUpdateSuccess={handleUpdateSuccess}
-        loading={loading}
         isTabletOrMobile={isTabletOrMobile}
       />
     </div>

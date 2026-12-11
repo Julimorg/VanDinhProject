@@ -9,21 +9,18 @@ import {
 import { Order, PurchaseOrderStatus } from "@/Types/inventory/purchaseOrderTypes";
 import InfoRow from "./InforRows";
 import { STATUS_CONFIG } from "@/Constant/inventory-contants";
-import { formatCurrency, formatToVietnamTime } from "@/Utils/ulti";
+import { formatCurrency } from "@/Utils/ulti";
 import { useDeletePurchaseOrder } from "../Hooks/useDeletePurchaseOrder";
 import dayjs from "dayjs";
 
-const formatDate     = (val?: string) => val ? dayjs(val).format("DD/MM/YYYY") : "—";
-const formatDateTime = (val?: string) => val ? dayjs(val).format("DD/MM/YYYY HH:mm") : "—";
-
+const formatDate = (val?: string) => val ? dayjs(val).format("DD/MM/YYYY") : "—";
 
 interface Props {
   order: Order;
   onView?: (o: Order) => void;
-  onDelete?: (o: Order) => void;  
 }
 
-const PurchaseOrderCard: React.FC<Props> = ({ order, onView, onDelete }) => {
+const PurchaseOrderCard: React.FC<Props> = ({ order, onView }) => {
   const statusCfg = STATUS_CONFIG[order.status as PurchaseOrderStatus];
   
   const { mutate: deletePO, isPending: isDeleting } = useDeletePurchaseOrder();
@@ -107,12 +104,13 @@ const PurchaseOrderCard: React.FC<Props> = ({ order, onView, onDelete }) => {
           onConfirm={() => deletePO(order.purchaseOrderId)}
           okText="Xoá"
           cancelText="Huỷ"
-          okButtonProps={{ danger: true }}
+          okButtonProps={{ danger: true, loading: isDeleting }}
         >
           <Button
             danger
             icon={<DeleteOutlined />}
             size="middle"
+            loading={isDeleting}
             style={{ flex: 1 }}
           >
             Xoá

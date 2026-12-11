@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { docApi } from '@/Api/docApi';
 import { message } from 'antd';
-import dayjs, { Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import { IExportExcelFileRequest } from '@/Interface/File/IExportExcelFile';
 
 export const useExportExcel = () => {

@@ -1,7 +1,6 @@
 import { docApi } from '@/Api/docApi';
 import { QueryKeys } from '@/Constant/query-key';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
 import { toast } from 'react-toastify';
 
 export const useUpdateDiaryStatus = (diaryId: string) => {

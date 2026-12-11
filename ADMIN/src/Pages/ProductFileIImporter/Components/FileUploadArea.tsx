@@ -6,7 +6,7 @@ interface Props {
   setSelectedFile: (file: File | null) => void;
 }
 
-export default function FileUploadArea({ selectedFile, setSelectedFile }: Props) {
+export default function FileUploadArea({ setSelectedFile }: Props) {
   const uploadProps = {
     name: 'file',
     multiple: false,

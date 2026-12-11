@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Input, Upload, Button, App } from 'antd';
+import { Modal, Form, Input, Upload, Button } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { UploadFile, UploadProps } from 'antd/es/upload';
 import { useUpdateCategory } from '../Hook/useEditCategory';
@@ -31,7 +31,6 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
   onCancel,
   onSuccess,
 }) => {
-  const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
 
   const { uploadProps, getCurrentFile, reset } = useUploadImgFile({
@@ -41,7 +40,6 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
   });
 
   const [fileList, setFileList] = useState<UploadFile[]>([]);
-  const [initialSelected, setInitialSelected] = useState<boolean>(false);
 
   const { mutate: updateCategory, isPending } = useUpdateCategory(categoryId, {
     onSuccess: () => {
@@ -49,7 +47,6 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
       form.resetFields();
       reset();
       setFileList([]);
-      setInitialSelected(false);
       onCancel();
       onSuccess?.();
     },
@@ -75,32 +72,20 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
             url: initialData.categoryImage,
           },
         ]);
-        setInitialSelected(true); 
       } else {
         setFileList([]);
-        setInitialSelected(false);
       }
     } else {
-      
+
       setFileList([]);
-      setInitialSelected(false);
       form.resetFields();
       reset();
     }
-    
-  }, [open, initialData]);
+
+  }, [open, initialData, form, reset]);
 
   const handleUploadChange: UploadProps['onChange'] = ({ file, fileList: newList }) => {
     setFileList(newList);
-
-    if (newList.length === 0) {
-      setInitialSelected(false);
-    } else {
-      const hasOriginFile = newList.some((f) => !!(f as UploadFile).originFileObj);
-      if (hasOriginFile) {
-        setInitialSelected(false);
-      }
-    }
 
     if (uploadProps.onChange) {
       uploadProps.onChange({ file, fileList: newList } as any);

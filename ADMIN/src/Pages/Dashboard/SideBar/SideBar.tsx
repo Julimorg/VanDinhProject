@@ -10,7 +10,6 @@ import {
   LeftOutlined,
   RightOutlined,
   ShopOutlined,
-  BgColorsOutlined,
   KeyOutlined,
   DotChartOutlined,
   FileOutlined,

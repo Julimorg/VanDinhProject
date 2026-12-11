@@ -2,7 +2,7 @@ export type IToolDetail = {
     
     productId: string,
 
-    toolType: String;
+    toolType: string;
 
     volume: string;
     

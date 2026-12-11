@@ -2,9 +2,7 @@ import React from 'react';
 import { Button } from 'antd';
 import {
   ArrowLeftOutlined,
-  EditOutlined,
   CheckCircleOutlined,
-  CloseCircleOutlined,
   PrinterOutlined,
 } from '@ant-design/icons';
 import { DiaryStatus, STATUS_CONFIG } from '../diaryDetail';
@@ -34,8 +32,6 @@ const DiaryDetailHeader: React.FC<DiaryDetailHeaderProps> = ({
   userId,
   data,
   onBack,
-  onEdit,
-  onCancel,
 }) => {
   const sc = STATUS_CONFIG[data.diaryStatus] ?? STATUS_CONFIG[DiaryStatus.UNPAID];
 

@@ -23,7 +23,7 @@ const UpdateDiaryModal: React.FC<UpdateDiaryModalProps> = ({ open, diary, onClos
         note: diary.note ?? "",
       });
     }
-  }, [open, diary]);
+  }, [open, diary, form]);
 
   const handleSubmit = async () => {
     const values = await form.validateFields();

@@ -13,13 +13,11 @@ const formatDate = (val?: string) => (val ? dayjs(val).format('DD/MM/YYYY') : '�
 interface POItemsTableProps {
   items: ListPurchaseItemOrder[];
   purchaseOrderId: string;
-  onDeleteItem?: (item: ListPurchaseItemOrder) => void; 
 }
 
 const POItemsTable: React.FC<POItemsTableProps> = ({
   items,
   purchaseOrderId,
-  onDeleteItem,
 }) => {
   const [search, setSearch] = useState('');
   const [openCreate, setOpenCreate] = useState(false);
@@ -162,10 +160,10 @@ const POItemsTable: React.FC<POItemsTableProps> = ({
         <Popconfirm
           title="Xoá sản phẩm này?"
           description="Sản phẩm sẽ bị xoá khỏi phiếu nhập kho."
-          onConfirm={() => deleteItem(row.itemId)} 
+          onConfirm={() => deleteItem(row.itemId)}
           okText="Xoá"
           cancelText="Huỷ"
-          okButtonProps={{ danger: true }}
+          okButtonProps={{ danger: true, loading: isDeleting }}
           placement="leftTop"
         >
           <Button
@@ -173,6 +171,7 @@ const POItemsTable: React.FC<POItemsTableProps> = ({
             icon={<DeleteOutlined />}
             size="small"
             danger
+            loading={isDeleting}
             style={{
               width: 30, height: 30, padding: 0,
               border: '1px solid #FCA5A5',
