@@ -75,10 +75,16 @@ jobs:
     needs: docker-build-push
     if: github.ref == 'refs/heads/main'
     steps:
-      # QUAN TRONG: docker-compose.yml tren server nay phai co
-      # SPRING_PROFILES_ACTIVE=prod (bien env), neu khong app se chay voi
-      # profile "dev" mac dinh (xem BE/app/src/main/resources/application.properties)
-      # - tuc la lo log/SQL verbose, Swagger mo, cookie khong Secure.
+      - uses: actions/checkout@v4
+
+      # docker-compose.prod.yml (trong repo) la nguon su that duy nhat cho
+      # cau hinh container tren server - dong bo xuong truoc moi lan deploy
+      # de khong ai sua tay roi quen, de lech voi git. File .env (chua secret
+      # that: DB_*_PRODUCTION, SIGNER_KEY, CLOUDINARY_*...) van nam rieng
+      # tren server, KHONG commit vao repo.
+      - name: Sync docker-compose.yml to server
+        run: cp docker-compose.prod.yml /home/jianfong/app/docker-compose.yml
+
       - name: Deploy
         run: |
           docker pull jianfong/van-dinh-be:latest

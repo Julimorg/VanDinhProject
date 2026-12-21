@@ -1,0 +1,61 @@
+services:
+  app:
+    image: jianfong/van-dinh-be:latest
+    container_name: spring-app
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./.env
+    # Production DB that cua app la Postgres tu-host (service "postgres" ben
+    # duoi), KHONG phai Neon dang dung cho dev - du .env van con giu
+    # DB_URL/DB_USERNAME/DB_PASSWORD cho Neon (vi du: can rollback nhanh),
+    # 3 dong duoi day luon duoc uu tien hon env_file nen app container se
+    # luon noi voi Postgres production.
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME_PRODUCTION}
+      DB_USERNAME: ${DB_USERNAME_PRODUCTION}
+      DB_PASSWORD: ${DB_PASSWORD_PRODUCTION}
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME_PRODUCTION}
+      POSTGRES_USER: ${DB_USERNAME_PRODUCTION}
+      POSTGRES_PASSWORD: ${DB_PASSWORD_PRODUCTION}
+    command: >
+      postgres -c shared_buffers=128MB -c max_connections=50
+               -c effective_cache_size=512MB -c work_mem=4MB
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME_PRODUCTION} -d ${DB_NAME_PRODUCTION}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+volumes:
+  pg_data:
+
+networks:
+  app-network:
+    name: app-network
+    external: true
