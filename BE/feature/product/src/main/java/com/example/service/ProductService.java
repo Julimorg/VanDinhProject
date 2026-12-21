@@ -6,11 +6,9 @@ import com.example.common.dto.product.request.UpdateProductReq;
 import com.example.common.dto.product.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.category.CategoryQueryInternalService;
-import com.example.common.interfaces.color.ColorQueryInternalService;
-import com.example.common.interfaces.products.ProductQueryInternalService;
-import com.example.common.interfaces.products.ProductServiceInterface;
-import com.example.common.interfaces.supplier.SupplierQueryInternalService;
+import com.example.common.interfaces.product.ProductInternalService;
+import com.example.common.interfaces.product.ProductPublicService;
+import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.FileUploadService;
 import com.example.config.ProductSpecification;
 import com.example.mapper.ProductMapper;
@@ -38,13 +36,13 @@ import java.util.List;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ProductService implements ProductServiceInterface {
+public class ProductService implements ProductPublicService {
 
     private final ProductRepository productRepository;
 
     private final ProductMapper  productMapper;
 
-    private final ProductQueryInternalService productQueryInternalService;
+    private final ProductInternalService productQueryInternalService;
 
     private final FileUploadService fileUploadService;
 
@@ -229,9 +227,6 @@ public class ProductService implements ProductServiceInterface {
         }else if( request.getProductQuantity() <= 0) {
             throw new AppException(ErrorCode.PRODUCT_QUANTITY_CAN_NOT_BE_NEGATIVE);
         }
-
-        productMapper.updateProduct(product, request);
-
 
         List<String> imageUrls = productHelpClassService.uploadImages(request);
 

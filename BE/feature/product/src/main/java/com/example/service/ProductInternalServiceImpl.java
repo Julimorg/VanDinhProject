@@ -3,7 +3,7 @@ package com.example.service;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.dto.search.ProductIndexData;
-import com.example.common.interfaces.products.ProductQueryInternalService;
+import com.example.common.interfaces.product.ProductInternalService;
 import com.example.mapper.ProductMapper;
 import com.example.persistence.entity.Product;
 import com.example.repository.ProductRepository;
@@ -17,7 +17,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ProductInternalServiceImpl implements ProductQueryInternalService {
+public class ProductInternalServiceImpl implements ProductInternalService {
 
     private final ProductRepository productRepository;
 

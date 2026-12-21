@@ -2,7 +2,6 @@ package com.example.diary.mapper;
 
 import com.example.common.dto.diary.request.CreateDiaryReq;
 import com.example.common.dto.diary.request.UpdateDiaryReq;
-import com.example.common.dto.diary.request.UpdateDiaryRequest;
 import com.example.common.dto.diary.request.UpdateItemsReq;
 import com.example.common.dto.diary.response.*;
 import com.example.persistence.entity.UserDiary;

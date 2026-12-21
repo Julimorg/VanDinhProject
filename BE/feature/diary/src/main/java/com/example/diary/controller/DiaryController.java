@@ -4,7 +4,7 @@ import com.example.common.dto.diary.request.*;
 import com.example.common.dto.diary.response.*;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
-import com.example.common.interfaces.diary.DiaryService;
+import com.example.diary.service.DiaryService;
 import com.example.diary.service.ExportDiaryDetailToExcelService;
 import com.example.diary.service.ExportDiaryDetailToPDFService;
 import jakarta.validation.Valid;

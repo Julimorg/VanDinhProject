@@ -4,7 +4,7 @@ import com.example.common.dto.notification.request.SendNotiToOneUserOrManyUserRe
 import com.example.common.dto.notification.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.notifications.NotificationInterface;
+import com.example.common.interfaces.notification.NotificationInternalService;
 import com.example.common.interfaces.user.UserInternalService;
 import com.example.common.interfaces.user.UserPresenceInternalService;
 import com.example.notification.mapper.NotificationMapper;
@@ -13,6 +13,7 @@ import com.example.notification.repository.NotificationsRepository;
 import com.example.notification.repository.UserDeviceRepository;
 import com.example.notification.repository.UserNotificationsRepository;
 import com.example.notification.util.NotificationHelper;
+import com.example.security.Util.UtilSecurityClass;
 import com.example.persistence.entity.Notifications;
 import com.example.persistence.entity.User;
 import com.example.persistence.entity.UserNotifications;
@@ -37,7 +38,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class NotificationService implements NotificationInterface {
+public class NotificationService implements NotificationInternalService {
 
     private final NotificationsRepository notiRepo;
 
@@ -56,6 +57,8 @@ public class NotificationService implements NotificationInterface {
     private final SimpMessagingTemplate messagingTemplate;
 
     private final NotificationHelper notificationHelper;
+
+    private final UtilSecurityClass utilSecurityClass;
 
 
 
@@ -131,6 +134,7 @@ public class NotificationService implements NotificationInterface {
 
     @PreAuthorize("hasAnyRole('ROLE_USER','ROLE_ADMIN','ROLE_STAFF')")
     public List<GetSystemTopFiveNotifications> getSystemTopFiveNotifications(String userId) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
         userInternalService.validateUserExists(userId);
 
         return userNotiRepo.findTop5ByUserIdAndIsReadFalseOrderByCreateAtDesc(userId)
@@ -141,6 +145,7 @@ public class NotificationService implements NotificationInterface {
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF','ROLE_USER')")
     public int getUnreadCount(String userId) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
         userInternalService.validateUserExists(userId);
         return userNotiRepo.countByUserIdAndIsReadFalse(userId);
     }
@@ -148,6 +153,7 @@ public class NotificationService implements NotificationInterface {
     public Page<GetSystemAllNotificationsRes> getAllNotifications(String userId,
                                                                   String isRead,
                                                                   Pageable pageable) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
         userInternalService.validateUserExists(userId);
 
         if (!StringUtils.hasText(isRead)) {
@@ -161,6 +167,8 @@ public class NotificationService implements NotificationInterface {
 
     public MarkNotificationAsReadRes markAsRead(String userNotificationId) {
         UserNotifications un = notificationHelper.findUserNotiOrThrow(userNotificationId);
+
+        utilSecurityClass.requireOwnerOrAdmin(un.getUserId());
 
         // Idempotent — chỉ update nếu chưa read
         if (!un.getIsRead()) {

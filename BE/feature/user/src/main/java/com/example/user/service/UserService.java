@@ -11,6 +11,7 @@ import com.example.common.service.FileUploadService;
 import com.example.persistence.entity.Role;
 import com.example.persistence.entity.User;
 import com.example.persistence.enumTable.Status;
+import com.example.security.Util.UtilSecurityClass;
 import com.example.user.config.UserSpecification;
 import com.example.user.domain.mapper.UserMapper;
 import com.example.user.repository.RoleRepository;
@@ -42,6 +43,8 @@ public class UserService {
 
     private final UserMapper userMapper;
 
+    private final UtilSecurityClass utilSecurityClass;
+
     private User findUserOrThrow(String userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
@@ -71,6 +74,7 @@ public class UserService {
 
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_STAFF', 'ROLE_ADMIN')")
     public GetMyProfileDetailRes getMyProfile(String userId) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
         User user = findUserOrThrow(userId);
         return userMapper.toGetProfileDetailRes(user);
     }
@@ -111,6 +115,7 @@ public class UserService {
 
     @PreAuthorize("hasAnyRole('ROLE_USER', 'ROLE_ADMIN', 'ROLE_STAFF')")
     public UpdateMyProfileRes updateMyProfile(String userId, UpdateMyProfileReq request) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
         User user = findUserOrThrow(userId);
 
         // FIX: monolith dùng existsByUserName(request.getEmail()) — sai method

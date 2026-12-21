@@ -12,10 +12,10 @@ import com.example.common.dto.supplier.response.GetSupplierDetailRes;
 import com.example.common.dto.supplier.response.GetSupplierRes;
 import com.example.common.dto.supplier.response.GetSupplierSelectionRes;
 import com.example.common.enums.SuccessCode;
-import com.example.common.interfaces.category.CategoryServiceInterface;
-import com.example.common.interfaces.color.ColorServiceInterface;
-import com.example.common.interfaces.products.ProductServiceInterface;
-import com.example.common.interfaces.supplier.SupplierServiceInterface;
+import com.example.common.interfaces.category.CategoryPublicService;
+import com.example.common.interfaces.color.ColorPublicService;
+import com.example.common.interfaces.product.ProductPublicService;
+import com.example.common.interfaces.supplier.SupplierPublicService;
 import com.example.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -33,13 +33,13 @@ import java.util.List;
 @RequestMapping("api/v1/for-public")
 public class ForPublicController {
 
-    private final ProductServiceInterface productInternalService;
+    private final ProductPublicService productInternalService;
 
-    private final SupplierServiceInterface supplierServiceInterface;
+    private final SupplierPublicService supplierServiceInterface;
 
-    private final ColorServiceInterface colorServiceInterface;
+    private final ColorPublicService colorServiceInterface;
 
-    private final CategoryServiceInterface categoryServiceInterface;
+    private final CategoryPublicService categoryServiceInterface;
 
     //* ============================ Category FEATURE ============================
 
@@ -184,8 +184,8 @@ public class ForPublicController {
     ApiResponse<ProductRes> getProductById(@PathVariable("productId") String productId){
         return ApiResponse.<ProductRes>builder()
 
-                .status_code(SuccessCode.GET_PRODUCT_NEW_ARRIVAL.getStatusCode().value())
-                .message(SuccessCode.GET_SUPPLIER_DETAIL.getMessage())
+                .status_code(SuccessCode.GET_PRODUCT_DETAIL.getStatusCode().value())
+                .message(SuccessCode.GET_PRODUCT_DETAIL.getMessage())
                 .data(productInternalService.getProductById(productId))
                 .timestamp(LocalDateTime.now())
                 .build();

@@ -11,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-public interface ColorServiceInterface {
+public interface ColorPublicService {
 
     List<GetColorWithSupplierRes> getColorWithSupplier(String supplierId);
 

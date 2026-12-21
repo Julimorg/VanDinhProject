@@ -2,7 +2,7 @@ package com.example.service;
 
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.color.ColorQueryInternalService;
+import com.example.common.interfaces.color.ColorInternalService;
 import com.example.mapper.ColorMapper;
 import com.example.persistence.entity.Album;
 import com.example.persistence.entity.Color;
@@ -18,7 +18,7 @@ import java.util.List;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ColorInternalServiceImpl implements ColorQueryInternalService {
+public class ColorInternalServiceImpl implements ColorInternalService {
 
     private final ColorRepository colorRepository;
 

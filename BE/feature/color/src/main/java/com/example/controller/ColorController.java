@@ -6,7 +6,7 @@ import com.example.common.dto.color.request.UpdateAlbumReq;
 import com.example.common.dto.color.request.UpdateColorReq;
 import com.example.common.dto.color.response.*;
 import com.example.common.enums.SuccessCode;
-import com.example.common.interfaces.color.ColorServiceInterface;
+import com.example.common.interfaces.color.ColorPublicService;
 import com.example.common.response.ApiResponse;
 import com.example.common.service.ExcelImportService;
 import com.example.service.ColorImportHandler;
@@ -29,7 +29,7 @@ import java.util.List;
 @RequestMapping("api/v1/color")
 public class ColorController {
 
-    private final ColorServiceInterface colorService;
+    private final ColorPublicService colorService;
 
     private final ColorImportHandler colorImportHandler;
 

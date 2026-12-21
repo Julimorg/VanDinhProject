@@ -1,8 +1,8 @@
 package com.example.service;
 
 import com.example.common.dto.product.request.UpdateProductReq;
-import com.example.common.interfaces.category.CategoryQueryInternalService;
-import com.example.common.interfaces.supplier.SupplierQueryInternalService;
+import com.example.common.interfaces.category.CategoryInternalService;
+import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.FileUploadService;
 import com.example.persistence.entity.Category;
 import com.example.persistence.entity.Product;
@@ -21,9 +21,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductHelpClassService {
 
-    private final CategoryQueryInternalService categoryInternalService;
+    private final CategoryInternalService categoryInternalService;
 
-    private final SupplierQueryInternalService supplierInternalService;
+    private final SupplierInternalService supplierInternalService;
 
     private final ProductRepository productRepository;
 

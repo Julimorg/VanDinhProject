@@ -5,13 +5,12 @@ import com.example.common.enums.ErrorCode;
 import com.example.common.enums.SuccessCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.cart.CartInternalService;
-import com.example.common.interfaces.notifications.NotificationInterface;
+import com.example.common.interfaces.notification.NotificationInternalService;
 import com.example.common.interfaces.payment.PaymentInternalService;
-import com.example.common.interfaces.products.ProductQueryInternalService;
+import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.user.UserInternalService;
 import com.example.common.util.EmailProperties;
 import com.example.common.util.GenerateRandomCode;
-import com.example.common.util.MethodConverter;
 import com.example.config.OrderSpecification;
 import com.example.mapper.OrderMapper;
 import com.example.messaging.service.MailService;
@@ -22,7 +21,6 @@ import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.mail.MailProperties;
 import org.springframework.data.domain.Page;
@@ -31,10 +29,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,15 +44,13 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
 
-    private final MethodConverter methodConverter;
-
     private final UserInternalService userInternalService;
 
     private final CartInternalService cartInternalService;
 
     private final PaymentInternalService paymentInternalService;
 
-    private final ProductQueryInternalService productInternalService;
+    private final ProductInternalService productInternalService;
 
     private final MailService mailService;
 
@@ -64,7 +58,7 @@ public class OrderService {
 
     private final EmailProperties mailProperties;
 
-    private final NotificationInterface notificationInterface;
+    private final NotificationInternalService notificationInterface;
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_STAFF', 'ROLE_USER')")
     public Page<GetUserOrderRes> getUserOrderHistory(String userId,
@@ -388,7 +382,7 @@ public class OrderService {
         User adminUser = userInternalService.getUserById(adminUserId);
 
         User customer = (request.getId() != null)
-                ? userInternalService.getUserById(adminUserId)
+                ? userInternalService.getUserById(request.getId())
                 : adminUser;
 
         Order order = orderMapper.toOrder(request);
@@ -453,40 +447,8 @@ public class OrderService {
         CreateOrderResponse response = orderMapper.toCreateOrderResponse(savedOrder);
         response.setFirstName(customer.getFirstName());
 
-//        emailService.sendOrderCreatedByAdminEmail(
-//                customer.getEmail(),
-//                customer.getFirstName(),
-//                savedOrder.getOrderCode(),
-//                savedOrder.getCreateAt(),
-//                savedOrder.getOrderStatus().name(),
-//                savedOrder.getOrderAmount(),
-//                savedOrder.getOrderItems(),
-//                "Tên công ty ABC",
-//                "support@abc.com",
-//                "0123-456-789",
-//                "https://abc.com"
-//        );
-
         return response;
     }
-
-//    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_STAFF')")
-//    public byte[] exportExcelFileByGetOrdersFromUserAndDateRange(ExportFileReq req) throws IOException {
-//
-//        userInternalService.getUserById(req.getUserId());
-//
-//
-//        LocalDate startDate = methodConverter.parseDate(req.getStartDate());
-//        LocalDate endDate = methodConverter.parseDate(req.getEndDate());
-//
-//        List<Order> orders = orderRepository.findOrdersByUserAndDateRange(
-//                req.getUserId(),
-//                startDate.atStartOfDay(),
-//                endDate.plusDays(1).atStartOfDay()
-//        );
-//
-//        return fileService.generateExcelReport(orders, req.getStartDate(), req.getEndDate());
-//    }
 
     @Transactional
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_STAFF')")

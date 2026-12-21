@@ -5,7 +5,7 @@ import com.example.persistence.entity.Color;
 
 import java.util.List;
 
-public interface ColorQueryInternalService {
+public interface ColorInternalService {
 
     void  validateColorExistById(String colorId);
 

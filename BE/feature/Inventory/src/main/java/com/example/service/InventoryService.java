@@ -16,20 +16,14 @@ import com.example.persistence.entity.User;
 import com.example.persistence.enumTable.PurchaseOrderStatus;
 import com.example.repository.PurchaseOrderItemRepository;
 import com.example.repository.PurchaseOrderRepository;
-import com.example.repository.StockReturnRepository;
-import com.example.security.contract.JwtServiceInterface;
+import com.example.security.Util.UtilSecurityClass;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.java.Log;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -44,21 +38,15 @@ public class InventoryService {
 
     private final PurchaseOrderMapper  purchaseOrderMapper;
 
-    private final UserInternalService  userInternalService;
-
-    private final JwtServiceInterface jwtClaimService;
-
-    private final StockReturnRepository  stockReturnRepository;
-
     private final PurchaseOrderRepository purchaseOrderRepository;
 
     private final PurchaseOrderItemRepository  purchaseOrderItemRepository;
 
     private final ExportPurchaseOrderPdfFile exportPurchaseOrderPdfFile;
 
-    private final JwtServiceInterface jwtService;
-
     private final UserInternalService userService;
+
+    private final UtilSecurityClass utilSecurityClass;
 
     private void reCalculatePurchaseOrder(PurchaseOrder purchaseOrder) {
 
@@ -111,7 +99,7 @@ public class InventoryService {
     public GetPurchaseOrderRes updatePurchaseOrderStatus(String purchaseOrderId, UpdatePurchaseOrderStatusReq req) {
 
         if (PurchaseOrderStatus.DRAFTED.equals(req.getStatus()))
-            throw new RuntimeException(ErrorCode.PURCHASE_STATUS_CHANGE.getMessage());
+            throw new AppException(ErrorCode.PURCHASE_STATUS_CHANGE);
 
         PurchaseOrder purchaseOrder = purchaseOrderRepository
                 .findById(purchaseOrderId)
@@ -126,26 +114,16 @@ public class InventoryService {
     @Transactional
     public CreatePurchaseOrderRes createPurchaseOrder(CreatePurchaseOrderReq req){
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        String userId = "";
-
-        if (authentication instanceof JwtAuthenticationToken jwtAuth) {
-            Jwt jwt = jwtAuth.getToken();
-            List<String> audiences = jwt.getAudience();
-             userId = audiences.getFirst();
-        }
+        String userId = utilSecurityClass.getCurrentUserId();
 
         User user = userService.getUserNameById(userId);
 
-        log.error("=== USER ID: {}", user.getId());
-        log.error("=== USER NAME: {}", user.getUserName());
+        log.debug("Creating purchase order: createdBy userId={}, userName={}", user.getId(), user.getUserName());
 
         PurchaseOrder purchaseOrder = PurchaseOrder.builder()
                 .poCode(req.getPoCode())
                 .supplierName(req.getSupplierName())
                 .note(req.getNote())
-                //TODO CONFIG EXTRACT USERNAME FROM TOKEN
                 .createdBy(user.getUserName())
                 .status(PurchaseOrderStatus.DRAFTED)
                 .orderDate(LocalDateTime.now())

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class PaymentServiceInternalImpl implements PaymentInternalService {
+public class PaymentInternalServiceImpl implements PaymentInternalService {
 
     private final PaymentRepository  paymentRepository;
 

@@ -6,12 +6,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import com.example.persistence.enumTable.DiaryStatus;
-import com.example.persistence.enumTable.PurchaseOrderStatus;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
-
-import static javax.management.Query.and;
 
 public class DiarySpecification {
 
@@ -66,22 +63,25 @@ public class DiarySpecification {
     private static Specification<UserDiary> hasDateBetween(String from, String to) {
         if (from == null && to == null) return noOp();
 
-        LocalDate fromDate = (from != null) ? LocalDate.parse(from, FORMATTER) : null;
-        LocalDate toDate   = (to != null)   ? LocalDate.parse(to, FORMATTER)   : null;
+        // UserDiary.startDate/endDate la LocalDateTime, khong phai LocalDate - phai
+        // doi sang LocalDateTime truoc khi so sanh, neu khong Hibernate se nem loi
+        // luc bind tham so (sai kieu) ngay khi filter fromDate/toDate duoc dung.
+        LocalDateTime fromDateTime = (from != null) ? LocalDate.parse(from, FORMATTER).atStartOfDay() : null;
+        LocalDateTime toDateTime   = (to != null)   ? LocalDate.parse(to, FORMATTER).atTime(23, 59, 59) : null;
 
         return (root, query, cb) -> {
 
             // endDate null = phiếu đang mở → coi như vô tận
             // điều kiện: phiếu bắt đầu trước toDate VÀ phiếu kết thúc sau fromDate
 
-            Predicate startBeforeTo = (toDate != null)
-                    ? cb.lessThanOrEqualTo(root.get("startDate"), toDate)
+            Predicate startBeforeTo = (toDateTime != null)
+                    ? cb.lessThanOrEqualTo(root.get("startDate"), toDateTime)
                     : cb.conjunction();
 
-            Predicate endAfterFrom = (fromDate != null)
+            Predicate endAfterFrom = (fromDateTime != null)
                     ? cb.or(
                     root.get("endDate").isNull(),
-                    cb.greaterThanOrEqualTo(root.get("endDate"), fromDate)
+                    cb.greaterThanOrEqualTo(root.get("endDate"), fromDateTime)
             )
                     : cb.conjunction();
 

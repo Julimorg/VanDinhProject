@@ -3,7 +3,7 @@ package com.example.service;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.dto.search.SupplierIndexData;
-import com.example.common.interfaces.supplier.SupplierQueryInternalService;
+import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.mapper.SupplierMapper;
 import com.example.persistence.entity.Supplier;
 import com.example.repository.SupplierRepository;
@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class SupplierInternalServiceImpl implements SupplierQueryInternalService {
+public class SupplierInternalServiceImpl implements SupplierInternalService {
 
     private final SupplierRepository supplierRepository;
 

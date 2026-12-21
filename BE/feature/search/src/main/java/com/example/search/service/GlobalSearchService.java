@@ -3,7 +3,7 @@
 //import co.elastic.clients.elasticsearch.ElasticsearchClient;
 //import co.elastic.clients.elasticsearch.core.SearchResponse;
 //import com.example.common.interfaces.category.CategoryInternalService;
-//import com.example.common.interfaces.products.ProductInternalService;
+//import com.example.common.interfaces.product.ProductInternalService;
 //import com.example.common.interfaces.supplier.SupplierInternalService;
 //import com.example.search.document.GlobalSearchDocument;
 //import com.example.search.dto.response.GlobalSearchResult;

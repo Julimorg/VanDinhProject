@@ -1,11 +1,11 @@
-package com.example.common.interfaces.products;
+package com.example.common.interfaces.product;
 
 import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Product;
 import com.example.common.dto.search.ProductIndexData;
 import java.util.List;
 
-public interface ProductQueryInternalService {
+public interface ProductInternalService {
 
     void  validateProductExistById(String productId);
 

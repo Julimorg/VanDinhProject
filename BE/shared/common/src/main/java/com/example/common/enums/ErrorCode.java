@@ -19,6 +19,7 @@ public enum ErrorCode {
     BANNED("You have been banned!", HttpStatus.FORBIDDEN),
     INVALID_TOKEN("Invalid Token!", HttpStatus.UNAUTHORIZED),
     PASSWORD_MISMATCH("Password MissMatch!", HttpStatus.UNAUTHORIZED),
+    ACCESS_DENIED("You Do Not Have Permission To Access This Resource!", HttpStatus.FORBIDDEN),
 
     // ======================= EMAIL =======================
     EMAIL_SEND_FAILED("Email Send Failed!", HttpStatus.BAD_REQUEST),
@@ -149,9 +150,12 @@ public enum ErrorCode {
     // ======================= IMPORT EXCEL FILE =======================
     EXCEL_FILE_EMPTY("Excel File Is Empty Or Invalid", HttpStatus.BAD_REQUEST),
     EXCEL_READ_FAILED("Failed To Read Excel File", HttpStatus.BAD_REQUEST),
+    EXCEL_MISSING_REQUIRED_COLUMN("Excel File Is Missing Required Column(s)", HttpStatus.BAD_REQUEST),
 
     // ======================= CLOUDINARY =======================
     IMG_OVER_SIZE("Your Image is over size!", HttpStatus.BAD_REQUEST),
+    FILE_NAME_INVALID("File Name Cannot Be Null Or Empty", HttpStatus.BAD_REQUEST),
+    FILE_EXTENSION_NOT_ALLOWED("Only jpg, png, gif, bmp, webp Files Are Allowed", HttpStatus.BAD_REQUEST),
 
     // ======================= UNKNOWN =======================
     UNKNOWN_ERROR("Unknown Error", HttpStatus.INTERNAL_SERVER_ERROR),

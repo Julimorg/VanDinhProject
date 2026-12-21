@@ -1,4 +1,4 @@
-package com.example.common.interfaces.notifications;
+package com.example.common.interfaces.notification;
 
 import com.example.common.dto.notification.request.SendNotiToAdminReq;
 import com.example.common.dto.notification.request.SendNotiToOneUserOrManyUserReq;
@@ -11,7 +11,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
-public interface NotificationInterface {
+public interface NotificationInternalService {
 
 
     void notifyAdminsOrderConfirmed(String userId);

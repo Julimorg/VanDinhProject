@@ -14,17 +14,16 @@ public class GenerateRandomCode {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     public String generateOrderCode() {
-        String prefix = "ORD-";
-        String date = LocalDate.now().format(DATE_FORMATTER);
-        int randomNumber = 1000 + RANDOM.nextInt(9000);
-
-        return prefix + date + "-" + randomNumber;
+        return generateCode("ORD");
     }
 
     public String generateDiaryCode(){
-        String prefix = "PMH";
-        int randomNumber = 1000 + RANDOM.nextInt(9000);
+        return generateCode("PMH");
+    }
+
+    private String generateCode(String prefix) {
         String date = LocalDate.now().format(DATE_FORMATTER);
+        int randomNumber = 1000 + RANDOM.nextInt(9000);
         return prefix + "-" + date + "-" + randomNumber;
     }
 }

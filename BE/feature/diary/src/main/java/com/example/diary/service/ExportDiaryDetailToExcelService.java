@@ -38,8 +38,6 @@ public class ExportDiaryDetailToExcelService {
 
         userService.getUserById(userId);
 
-        log.error("==== DIARY ID: {} ====", diaryId);
-
         diaryRepository.findById(diaryId).orElseThrow(() -> new AppException(ErrorCode.DIARY_NOT_FOUND));
 
         return exportDiaryToExcel(userId, diaryId);

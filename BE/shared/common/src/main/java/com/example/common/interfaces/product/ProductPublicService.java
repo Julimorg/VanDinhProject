@@ -1,4 +1,4 @@
-package com.example.common.interfaces.products;
+package com.example.common.interfaces.product;
 
 import com.example.common.dto.product.request.CreateProductReq;
 import com.example.common.dto.product.request.UpdateProductQuantityReq;
@@ -10,7 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
-public interface ProductServiceInterface {
+public interface ProductPublicService {
 
     List<ProductNewArrivalRes> getProductNewArrival();
 

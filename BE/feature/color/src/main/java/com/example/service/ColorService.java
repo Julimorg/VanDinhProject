@@ -2,11 +2,10 @@ package com.example.service;
 
 import com.example.common.dto.color.request.*;
 import com.example.common.dto.color.response.*;
-import com.example.common.dto.order.response.GetAllOrdersRes;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.color.ColorServiceInterface;
-import com.example.common.interfaces.supplier.SupplierQueryInternalService;
+import com.example.common.interfaces.color.ColorPublicService;
+import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.CloudinaryService;
 import com.example.common.service.FileUploadService;
 import com.example.config.ColorSpecification;
@@ -20,7 +19,6 @@ import com.example.repository.ColorRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.naming.EjbRef;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -35,7 +33,7 @@ import java.util.*;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ColorService implements ColorServiceInterface {
+public class ColorService implements ColorPublicService {
 
     private final ColorRepository colorRepository;
 
@@ -47,7 +45,7 @@ public class ColorService implements ColorServiceInterface {
 
     private final CloudinaryService  cloudinaryService;
 
-    private final SupplierQueryInternalService supplierInternalService;
+    private final SupplierInternalService supplierInternalService;
 
     private final FileUploadService fileUploadService;
 
@@ -209,7 +207,7 @@ public class ColorService implements ColorServiceInterface {
 
         Album saved = albumRepository.save(album);
 
-        return albumMapper.toCreateAlbum(albumRepository.save(saved));
+        return albumMapper.toCreateAlbum(saved);
     }
 
     @Override

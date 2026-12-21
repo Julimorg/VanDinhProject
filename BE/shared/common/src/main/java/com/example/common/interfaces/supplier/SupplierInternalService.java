@@ -4,7 +4,7 @@ import com.example.common.dto.search.SupplierIndexData;
 import java.util.Optional;
 import java.util.List;
 
-public interface SupplierQueryInternalService {
+public interface SupplierInternalService {
 
     void validateSupplierExists(String supplierId);
 

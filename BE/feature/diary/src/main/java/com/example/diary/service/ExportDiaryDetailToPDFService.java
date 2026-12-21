@@ -3,10 +3,7 @@ package com.example.diary.service;
 import com.example.common.dto.diary.response.DiaryDayGroup;
 import com.example.common.dto.diary.response.GetDiaryDetailRes;
 import com.example.common.dto.diary.response.GetListItemsDiary;
-import com.example.common.interfaces.diary.DiaryService;
-import com.example.common.interfaces.user.UserInternalService;
 import com.example.common.util.VietnamCurrencyUtil;
-import com.example.persistence.entity.User;
 import com.itextpdf.html2pdf.ConverterProperties;
 import com.itextpdf.html2pdf.HtmlConverter;
 import com.itextpdf.styledxmlparser.resolver.font.BasicFontProvider;
@@ -34,8 +31,6 @@ public class ExportDiaryDetailToPDFService {
 
     private final DiaryService diaryService;
 
-    private final UserInternalService userInternalService;
-
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // ==== Thông tin cửa hàng — config trực tiếp tại đây ====
@@ -62,7 +57,6 @@ public class ExportDiaryDetailToPDFService {
     public byte[] exportInvoice( String diaryId) {
 
         GetDiaryDetailRes diary = diaryService.getDiaryDetail(diaryId);
-//        User customer = userInternalService.getUserById(userId);
         List<InvoiceRow> rows = buildRows(diary.getDays());
 
         try {

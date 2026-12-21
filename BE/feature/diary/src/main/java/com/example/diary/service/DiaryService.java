@@ -1,4 +1,4 @@
-package com.example.common.interfaces.diary;
+package com.example.diary.service;
 
 import com.example.common.dto.diary.request.*;
 import com.example.common.dto.diary.response.*;

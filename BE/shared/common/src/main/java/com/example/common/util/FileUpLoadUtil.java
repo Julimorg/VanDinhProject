@@ -63,11 +63,11 @@ public class FileUpLoadUtil {
         }
 
         if (fileName == null || fileName.isEmpty()) {
-            throw new RuntimeException("File name cannot be null or empty");
+            throw new AppException(ErrorCode.FILE_NAME_INVALID);
         }
 
         if (!isAllowedExtension(extension, pattern)) {
-            throw new RuntimeException("Only jpg, png, gif, bmp, webp files are allowed");
+            throw new AppException(ErrorCode.FILE_EXTENSION_NOT_ALLOWED);
         }
 
     }

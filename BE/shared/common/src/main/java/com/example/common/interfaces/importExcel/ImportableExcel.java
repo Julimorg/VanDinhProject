@@ -1,4 +1,4 @@
-package com.example.common.interfaces.ImportExcelFile;
+package com.example.common.interfaces.importExcel;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 

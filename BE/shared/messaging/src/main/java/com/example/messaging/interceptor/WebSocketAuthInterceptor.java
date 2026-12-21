@@ -84,10 +84,6 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
         String userId = tokenValidator.extractUserId(signedJWT);
 
-        log.info(" === Token SignedJWT in WS: [{}] " , signedJWT);
-
-        log.info(" === UserID SignedJWT in WS: [{}] " , userId);
-
         if (!StringUtils.hasText(userId)) {
             log.warn("WebSocket CONNECT rejected – cannot extract userId from token");
             throw new MessagingException("Cannot extract userId from token");

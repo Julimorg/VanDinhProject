@@ -124,8 +124,8 @@ public class ProductController {
     ApiResponse<ProductRes> getProductById(@PathVariable("productId") String productId){
         return ApiResponse.<ProductRes>builder()
 
-                .status_code(SuccessCode.GET_PRODUCT_NEW_ARRIVAL.getStatusCode().value())
-                .message(SuccessCode.GET_SUPPLIER_DETAIL.getMessage())
+                .status_code(SuccessCode.GET_PRODUCT_DETAIL.getStatusCode().value())
+                .message(SuccessCode.GET_PRODUCT_DETAIL.getMessage())
                 .data(productService.getProductById(productId))
                 .timestamp(LocalDateTime.now())
                 .build();

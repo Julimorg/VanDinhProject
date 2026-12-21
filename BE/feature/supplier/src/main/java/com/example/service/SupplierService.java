@@ -1,18 +1,13 @@
 package com.example.service;
 
-import com.example.common.dto.color.response.GetAlbumWithColorRes;
-import com.example.common.dto.color.response.GetColorSummaryRes;
 import com.example.common.dto.supplier.request.CreateSupplierReq;
 import com.example.common.dto.supplier.request.UpdateSupplierReq;
 import com.example.common.dto.supplier.response.*;
 import com.example.common.enums.ErrorCode;
-import com.example.common.interfaces.color.ColorQueryInternalService;
-import com.example.common.interfaces.supplier.SupplierServiceInterface;
+import com.example.common.interfaces.supplier.SupplierPublicService;
 import com.example.common.service.FileUploadService;
 import com.example.config.SupplierSpecification;
 import com.example.mapper.SupplierMapper;
-import com.example.persistence.entity.Album;
-import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Supplier;
 import com.example.repository.SupplierRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,11 +29,9 @@ import java.util.Map;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SupplierService implements SupplierServiceInterface {
+public class SupplierService implements SupplierPublicService {
 
     private final SupplierRepository supplierRepository;
-
-    private final ColorQueryInternalService colorQueryInternalService;
 
     private final SupplierMapper supplierMapper;
 

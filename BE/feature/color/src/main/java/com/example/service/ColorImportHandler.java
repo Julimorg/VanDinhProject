@@ -4,9 +4,9 @@ import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.color.request.ColorImportItemReq;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.ImportExcelFile.ImportableExcel;
-import com.example.common.interfaces.supplier.SupplierQueryInternalService;
-import com.example.common.interfaces.supplier.SupplierServiceInterface;
+import com.example.common.interfaces.importExcel.ImportableExcel;
+import com.example.common.interfaces.supplier.SupplierInternalService;
+import com.example.common.interfaces.supplier.SupplierPublicService;
 import com.example.persistence.entity.Album;
 import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Supplier;
@@ -28,7 +28,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     private final AlbumRepository albumRepository;
 
-    private final SupplierQueryInternalService supplierInternalService;
+    private final SupplierInternalService supplierInternalService;
 
     private static final Pattern HEX_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 

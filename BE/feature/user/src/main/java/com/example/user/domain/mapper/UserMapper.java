@@ -16,10 +16,6 @@ public interface UserMapper {
 
     GetUserRes toGetUser(User user);
 
-//    SearchByAdminRes toUserSearchResByAdmin(User user);
-//
-//    SearchByUserRes toUserSearchResByUser(User user);
-//
     GetUserProfileDetailByAdminRes toGetUserProfileDetailByAdminRes(User user);
 
     GetUserSelectionRes toGetUserSelection(User user);
@@ -29,12 +25,7 @@ public interface UserMapper {
     User toGetUserByIdWithInterface(User user);
 
     //* =========================== POST MAPPER ===========================
-//
-//    @Mapping(target = "userImg", ignore = true)
-//    @Mapping(target = "status", ignore = true)
-//    @Mapping(target = "roles", ignore = true)
-//    User toCreateStaff(CreateUserReq request);
-//
+
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userImg", ignore = true)
     @Mapping(target = "password", ignore = true)
@@ -46,9 +37,7 @@ public interface UserMapper {
     User toCreateUser(CreateUserReq request);
 
     CreateUserRes toCreateUserRes(User user);
-//
-//    SignUpUserRes toSignUpUserRes(User user);
-//
+
     //* =========================== UPDATE MAPPER ===========================
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
@@ -75,9 +64,5 @@ public interface UserMapper {
     void toUpdateUserByAdmin(@MappingTarget User user, UpdateUserByAdminReq request);
 
     UpdateUserByAdminRes toUpdateUseByAdminRes(User user);
-//
-//    UpdateUserRes toResUpdateUser(User user);
-//
-
 
 }

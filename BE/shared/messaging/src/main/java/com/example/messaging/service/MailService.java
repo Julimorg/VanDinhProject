@@ -17,8 +17,6 @@ import java.time.Year;
 import java.util.HashMap;
 import java.util.Map;
 
-import static jakarta.mail.Transport.send;
-
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -72,31 +70,25 @@ public class MailService {
 
     @Async
     public void sendOrderApprovedEmail(UpdateOrderByUserRes order) {
-        Map<String, Object> variables = new HashMap<>();
-        variables.put("orderId",       order.getOrderId());
-        variables.put("orderCode",     order.getOrderCode());
-        variables.put("email",         order.getEmail());
-        variables.put("phone",         order.getPhone());
-        variables.put("userAddress",   order.getUserAddress());
-        variables.put("shipAddress",   order.getShipAddress());
-        variables.put("status",        order.getStatus());
-        variables.put("amount",        order.getAmount());
-        variables.put("paymentMethod", order.getPaymentMethod());
-        variables.put("paymentStatus", order.getPaymentStatus());
-        variables.put("orderItems",    order.getOrderItems());
-        variables.put("createAt",      order.getCreateAt());
-        variables.put("completeAt",    order.getCompleteAt());
-
         send(
                 order.getEmail(),
                 "Thông báo đơn hàng được phê duyệt #" + order.getOrderCode(),
                 "SendEmailOrderSuccessfullyForm",
-                variables
+                buildOrderStatusEmailVariables(order)
         );
     }
 
     @Async
     public void sendOrderCanceledEmail(UpdateOrderByUserRes order) {
+        send(
+                order.getEmail(),
+                "Thông báo hủy đơn hàng #" + order.getOrderCode(),
+                "SendEmailOrderCanceled",
+                buildOrderStatusEmailVariables(order)
+        );
+    }
+
+    private Map<String, Object> buildOrderStatusEmailVariables(UpdateOrderByUserRes order) {
         Map<String, Object> variables = new HashMap<>();
         variables.put("orderId",       order.getOrderId());
         variables.put("orderCode",     order.getOrderCode());
@@ -111,48 +103,8 @@ public class MailService {
         variables.put("orderItems",    order.getOrderItems());
         variables.put("createAt",      order.getCreateAt());
         variables.put("completeAt",    order.getCompleteAt());
-
-        send(
-                order.getEmail(),
-                "Thông báo hủy đơn hàng #" + order.getOrderCode(),
-                "SendEmailOrderCanceled",
-                variables
-        );
+        return variables;
     }
-//
-//    @Async
-//    public void sendOrderCreatedByAdminEmail(OrderMailDto order) {
-//        send(
-//                order.email(),
-//                "Xác nhận đơn hàng #" + order.orderCode(),
-//                "mail/order-created-by-admin",
-//                buildOrderVariables(order)
-//        );
-//    }
-//
-//    @Async
-//    public void sendNewOrderNotificationToAdmin(String adminEmail, OrderMailDto order) {
-//        send(
-//                adminEmail,
-//                "Đơn hàng mới cần xử lý - #" + order.orderCode(),
-//                "mail/order-notify-admin",
-//                Map.of("order", order)
-//        );
-//    }
-//
-//    // ----------------------------------------------------------------
-//    // Low stock alert
-//    // ----------------------------------------------------------------
-//
-//    @Async
-//    public void sendLowStockAlert(String adminEmail, Product product) {
-//        send(
-//                adminEmail,
-//                "Cảnh báo: " + product.getProductName() + " sắp hết hàng",
-//                "mail/low-stock-alert",
-//                Map.of("product", product)
-//        );
-//    }
 
 
     /**
@@ -190,19 +142,5 @@ public class MailService {
         variables.forEach(context::setVariable);
         return templateEngine.process(templateName, context);
     }
-
-//    // ----------------------------------------------------------------
-//    // Helper — build variables chung cho order emails
-//    // ----------------------------------------------------------------
-//
-//    private Map<String, Object> buildOrderVariables(OrderMailDto order) {
-//        return Map.of(
-//                "order",          order,
-//                "company_name",   "VanDinhStore",
-//                "support_email",  "support@vandinhstore.com",
-//                "support_phone",  "0123 456 789",
-//                "company_website","www.vandinhstore.com"
-//        );
-//    }
 
 }

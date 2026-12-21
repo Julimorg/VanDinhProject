@@ -3,7 +3,7 @@ package com.example.service;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.product.request.CreateProductReq;
 import com.example.common.dto.product.request.ProductExcelRow;
-import com.example.common.interfaces.ImportExcelFile.ImportableExcel;
+import com.example.common.interfaces.importExcel.ImportableExcel;
 import com.example.persistence.enumTable.ProducType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -5,7 +5,7 @@ import com.example.common.dto.category.request.UpdateCategoryReq;
 import com.example.common.dto.category.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.category.CategoryServiceInterface;
+import com.example.common.interfaces.category.CategoryPublicService;
 import com.example.common.service.FileUploadService;
 import com.example.config.CategorySpecification;
 import com.example.mapper.CategoryMapper;
@@ -26,7 +26,7 @@ import com.example.common.events.search.SearchDeleteEvent;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class CategoryService implements CategoryServiceInterface {
+public class CategoryService implements CategoryPublicService {
 
     private final CategoryRepository categoryRepository;
 

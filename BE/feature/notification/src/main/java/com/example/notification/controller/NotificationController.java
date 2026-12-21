@@ -6,7 +6,6 @@ import com.example.common.dto.notification.request.SendNotiToOneUserOrManyUserRe
 import com.example.common.dto.notification.response.*;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
-import com.example.notification.repository.UserNotificationsRepository;
 import com.example.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,14 +13,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Slf4j
 @RestController
@@ -31,12 +28,10 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
-    private final UserNotificationsRepository userNotiRepo;
-
     @MessageMapping("/sendMessage")
     @SendTo("/topic/notifications")
     public String sendMessage(String message){
-        System.out.println("message : "+message);
+        log.debug("Relaying STOMP message: {}", message);
         return message;
     }
 
@@ -120,16 +115,6 @@ public class NotificationController {
                 .build();
     }
 
-//    @PatchMapping("/mark-click/{userNotificationId}")
-//    public ApiResponse<MarkNotificationAsClickedRes> markNotificationAsClicked(@PathVariable String userNotificationId){
-//        return ApiResponse.<MarkNotificationAsClickedRes>builder()
-//                .status_code(HttpStatus.OK.value())
-//                .message("Send Successfully!")
-//                .data(notificationService(userNotificationId))
-//                .timestamp(LocalDateTime.now())
-//                .build();
-//    }
-
     @PostMapping("/user/send-to-admin")
     public ApiResponse<SendNotiToAdminRes> sendNotiToAdmins(
             @RequestBody SendNotiToAdminReq req) {
@@ -141,25 +126,5 @@ public class NotificationController {
                 .timestamp(LocalDateTime.now())
                 .build();
     }
-
-
-//    @GetMapping("/my-notifications/{userId}")
-//    public List<NotificationRes> getMyNotifications(@PathVariable String userId) {
-//        // Lấy userId từ JWT (bạn đã có SecurityContext)
-//
-//        return userNotiRepo.findAllByUserId(userId)
-//                .stream()
-//                .map(un -> {
-//                    var noti = un.getNotifications();
-//                    return NotificationRes.builder()
-//                            .notificationId(noti.getNotificationId())
-//                            .title(noti.getTitle())
-//                            .message(noti.getMessage())
-//                            .type(noti.getType())
-//                            .createdAt(noti.getCreatedAt())
-//                            .build();
-//                })
-//                .collect(Collectors.toList());
-//    }
 
 }

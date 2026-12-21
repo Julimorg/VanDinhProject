@@ -3,7 +3,7 @@ import com.example.common.dto.diary.request.*;
 import com.example.common.dto.diary.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
-import com.example.common.interfaces.diary.DiaryService;
+import com.example.diary.service.DiaryService;
 import com.example.common.interfaces.user.UserInternalService;
 import com.example.common.util.GenerateRandomCode;
 import com.example.diary.config.DiarySpecification;
@@ -71,6 +71,18 @@ public class DiaryServiceImpl implements DiaryService {
         return diaryRepository
                 .findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.DIARY_NOT_FOUND));
+    }
+
+    /**
+     * Tai lai toan bo item cua 1 diary, tinh lai tong so luong/tien, roi luu diary -
+     * dung chung sau moi lan them/sua/xoa item (createDiaryItems, updateItems,
+     * deleteDiaryItem deu can lam dung 3 buoc nay).
+     */
+    private List<UserDiaryItem> recalculateAndSaveDiary(UserDiary userDiary, String diaryId) {
+        List<UserDiaryItem> items = itemRepository.findByDiaryId(diaryId);
+        reCalculateUserDiary(userDiary, items);
+        diaryRepository.save(userDiary);
+        return items;
     }
 
 
@@ -195,11 +207,7 @@ public class DiaryServiceImpl implements DiaryService {
 
         itemRepository.saveAll(items);
 
-        List<UserDiaryItem> allItems = itemRepository.findByDiaryId(diaryId);
-
-        reCalculateUserDiary(userDiary, allItems);
-
-        diaryRepository.save(userDiary);
+        List<UserDiaryItem> allItems = recalculateAndSaveDiary(userDiary, diaryId);
 
         return mapper.toCreateItemRes(userDiary,allItems);
     }
@@ -244,11 +252,7 @@ public class DiaryServiceImpl implements DiaryService {
 
         itemRepository.save(item);
 
-        List<UserDiaryItem> allItems = itemRepository.findByDiaryId(diaryId);
-
-        reCalculateUserDiary(userDiary, allItems);
-
-        diaryRepository.save(userDiary);
+        recalculateAndSaveDiary(userDiary, diaryId);
 
         return mapper.toUpdateItemRes(item);
     }
@@ -289,15 +293,9 @@ public class DiaryServiceImpl implements DiaryService {
 
         itemRepository.deleteById(itemId);
 
-        UserDiary diary = diaryRepository.findById(diaryId)
-                .orElseThrow(() -> new AppException(ErrorCode.DIARY_NOT_FOUND));
+        UserDiary diary = findDiaryOrThrow(diaryId);
 
-        List<UserDiaryItem> remainingItems = itemRepository.findByDiaryId(diaryId);
-
-        reCalculateUserDiary(diary, remainingItems);
-
-        diaryRepository.save(diary);
-
+        recalculateAndSaveDiary(diary, diaryId);
     }
 
 }

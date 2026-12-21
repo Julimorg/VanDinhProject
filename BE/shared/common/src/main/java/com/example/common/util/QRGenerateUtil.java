@@ -9,7 +9,7 @@ import com.google.zxing.EncodeHintType;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
-
+import lombok.extern.slf4j.Slf4j;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -18,6 +18,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 public class QRGenerateUtil {
 
     // Chuyển object sang dạng json
@@ -26,7 +27,7 @@ public class QRGenerateUtil {
             ObjectMapper mapper = new ObjectMapper();
             return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(object);
         }catch (JsonProcessingException e){
-            e.printStackTrace();
+            log.error("Failed to pretty-print object to JSON", e);
         }
 
         return "";
@@ -52,7 +53,7 @@ public class QRGenerateUtil {
                 result.append("data:image/png;base64,");
                 result.append(new String(Base64.getEncoder().encode(os.toByteArray())));
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Failed to generate QR code", e);
             }
 
 

@@ -6,7 +6,7 @@ import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.exception.ExcelImportException;
-import com.example.common.interfaces.ImportExcelFile.ImportableExcel;
+import com.example.common.interfaces.importExcel.ImportableExcel;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
@@ -57,7 +57,8 @@ public class ExcelImportService {
                     .toList();
 
             if (!missingHeaders.isEmpty()) {
-                throw new RuntimeException("Thiếu cột bắt buộc trong file Excel: " + String.join(", ", missingHeaders));
+                throw new AppException(ErrorCode.EXCEL_MISSING_REQUIRED_COLUMN,
+                        "Thiếu cột bắt buộc trong file Excel: " + String.join(", ", missingHeaders));
             }
 
             int lastRowNum = sheet.getLastRowNum();
