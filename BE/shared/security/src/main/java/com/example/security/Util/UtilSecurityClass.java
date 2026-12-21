@@ -7,10 +7,13 @@ import com.example.persistence.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Slf4j
 @Component
@@ -22,13 +25,10 @@ public class UtilSecurityClass {
 
     private final UserInternalService userInternalService;
 
-    public String getCurrentUsername() {
-        User user = userInternalService.getUserById(getCurrentUserId());
-        return user.getUserName();
-    }
-
     /**
-     * Lấy userId (JWT audience) của người đang đăng nhập.
+     * Lay userId cua nguoi dang goi request tu claim "aud" trong JWT.
+     * Dung method nay (khong lay userId tu path/body) o moi noi can kiem tra
+     * quyen so huu resource, de tranh loi IDOR.
      */
     public String getCurrentUserId() {
         Authentication authentication = SecurityContextHolder
@@ -37,14 +37,28 @@ public class UtilSecurityClass {
 
         if (authentication instanceof JwtAuthenticationToken jwtAuth) {
             Jwt jwt = jwtAuth.getToken();
-            return jwt.getAudience().getFirst();
+            List<String> audience = jwt.getAudience();
+
+            if (audience != null && !audience.isEmpty()) {
+                return audience.get(0);
+            }
         }
 
         throw new AppException(ErrorCode.UNAUTHENTICATED);
     }
 
     /**
-     * Admin/Staff được xem như có quyền truy cập tài nguyên của bất kỳ user nào.
+     * Kiem tra userId cua resource dang truy cap co trung voi nguoi dang dang nhap khong.
+     * Throw AppException(RESOURCE_ACCESS_DENIED) neu khac nhau (chan IDOR).
+     */
+    public void requireOwner(String resourceOwnerId) {
+        if (resourceOwnerId == null || !resourceOwnerId.equals(getCurrentUserId())) {
+            throw new AppException(ErrorCode.RESOURCE_ACCESS_DENIED);
+        }
+    }
+
+    /**
+     * True neu nguoi dang dang nhap co role ADMIN hoac STAFF.
      */
     public boolean isAdminOrStaff() {
         Authentication authentication = SecurityContextHolder
@@ -56,29 +70,25 @@ public class UtilSecurityClass {
         }
 
         return authentication.getAuthorities().stream()
-                .map(Object::toString)
+                .map(GrantedAuthority::getAuthority)
                 .anyMatch(authority -> authority.equals(ROLE_ADMIN) || authority.equals(ROLE_STAFF));
     }
 
     /**
-     * Chặn truy cập nếu người đang đăng nhập không phải chính chủ resource (userId).
-     * Dùng cho các endpoint chỉ cho phép chủ sở hữu, không cho admin/staff bypass.
+     * Giong requireOwner, nhung cho phep ADMIN/STAFF truy cap resource cua bat ky ai
+     * (dung cho cac endpoint share role giua USER va ADMIN/STAFF, vi du xem chi tiet don hang,
+     * thong tin ca nhan, notification...).
      */
-    public void requireOwner(String userId) {
-        if (!getCurrentUserId().equals(userId)) {
-            throw new AppException(ErrorCode.ACCESS_DENIED);
-        }
-    }
-
-    /**
-     * Chặn truy cập nếu người đang đăng nhập không phải chủ resource (userId) và cũng không phải admin/staff.
-     * Dùng cho các endpoint IDOR-sensitive (ví dụ: xem/sửa thông tin cá nhân, notification...) mà admin/staff vẫn cần quản lý được.
-     */
-    public void requireOwnerOrAdmin(String userId) {
+    public void requireOwnerOrAdmin(String resourceOwnerId) {
         if (isAdminOrStaff()) {
             return;
         }
-        requireOwner(userId);
+        requireOwner(resourceOwnerId);
+    }
+
+    public String getCurrentUsername() {
+        User user = userInternalService.getUserById(getCurrentUserId());
+        return user.getUserName();
     }
 
 }

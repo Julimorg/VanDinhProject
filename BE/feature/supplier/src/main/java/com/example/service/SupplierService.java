@@ -4,6 +4,9 @@ import com.example.common.dto.supplier.request.CreateSupplierReq;
 import com.example.common.dto.supplier.request.UpdateSupplierReq;
 import com.example.common.dto.supplier.response.*;
 import com.example.common.enums.ErrorCode;
+import com.example.common.exception.AppException;
+import com.example.common.interfaces.color.ColorInternalService;
+import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.supplier.SupplierPublicService;
 import com.example.common.service.FileUploadService;
 import com.example.config.SupplierSpecification;
@@ -32,6 +35,10 @@ import java.util.Map;
 public class SupplierService implements SupplierPublicService {
 
     private final SupplierRepository supplierRepository;
+
+    private final ColorInternalService colorQueryInternalService;
+
+    private final ProductInternalService productInternalService;
 
     private final SupplierMapper supplierMapper;
 
@@ -67,7 +74,6 @@ public class SupplierService implements SupplierPublicService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF', 'ROLE_USER')")
     public GetSupplierDetailRes getSupplierDetailRes(String supplierId){
 
         return supplierMapper.toGetSupplierDetailRes(supplierRepository
@@ -136,7 +142,14 @@ public class SupplierService implements SupplierPublicService {
     public void deleteSupplier(String supplier_id){
 
         if(!supplierRepository.existsById(supplier_id)){
-            throw new RuntimeException("Supplier not found");
+            throw new AppException(ErrorCode.SUPPLIER_NOT_FOUND);
+        }
+
+        // Tu choi xoa neu con Product hoac Color dang tham chieu supplier nay,
+        // tranh mat du lieu do cascade delete.
+        if (productInternalService.existsBySupplierId(supplier_id)
+                || !colorQueryInternalService.findColorBySupplierId(supplier_id).isEmpty()) {
+            throw new AppException(ErrorCode.SUPPLIER_HAS_DEPENDENTS);
         }
 
         supplierRepository.deleteById(supplier_id);

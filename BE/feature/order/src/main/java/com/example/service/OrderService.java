@@ -17,6 +17,7 @@ import com.example.messaging.service.MailService;
 import com.example.persistence.entity.*;
 import com.example.persistence.enumTable.*;
 import com.example.repository.OrderRepository;
+import com.example.security.Util.UtilSecurityClass;
 import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
@@ -60,10 +61,14 @@ public class OrderService {
 
     private final NotificationInternalService notificationInterface;
 
+    private final UtilSecurityClass utilSecurityClass;
+
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_STAFF', 'ROLE_USER')")
     public Page<GetUserOrderRes> getUserOrderHistory(String userId,
                                                    String status,
                                                    Pageable pageable) {
+        utilSecurityClass.requireOwnerOrAdmin(userId);
+
         Specification<Order> spec = OrderSpecification
                 .from(OrderSpecification
                         .OrderFilter
@@ -88,6 +93,9 @@ public class OrderService {
     public GetUserOrdersDetailRes getUserOrderDetails(String orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+
+        utilSecurityClass.requireOwnerOrAdmin(order.getUser().getId());
+
         return orderMapper.toGetUserOrdersDetailRes(order);
     }
 
@@ -181,6 +189,8 @@ public class OrderService {
                                                    UpdateOrderReq request,
                                                    HttpServletRequest httpRequest) throws UnsupportedEncodingException {
 
+        utilSecurityClass.requireOwnerOrAdmin(userId);
+
         User user = userInternalService.getUserById(userId);
 
         Order userOrder = orderRepository.findById(orderId)
@@ -214,30 +224,50 @@ public class OrderService {
 
         }
 
-        if (request.getPaymentMethod() == PaymentMethod.VN_PAY) {
-            payment.setPaymentMethod(PaymentMethod.VN_PAY);
+        if (request.getPaymentMethod() == PaymentMethod.BANK_TRANSFER) {
+
             userOrder.setShipAddress(request.getShipAddress());
             userOrder.setUpdateBy(user.getUserName());
             userOrder.setUpdateAt(LocalDateTime.now());
-
-            // TODO
-            //      --> Config VnPay
-            //            paymentUrl = vnPayService.createOrder(httpRequest, orderId);
-            log.info("VNPay payment URL created for order [{}]", orderId);
-
             orderRepository.save(userOrder);
 
+            // Chuyen khoan thu cong qua QR - chua co gi xac nhan da nhan duoc tien nen
+            // de Pending, staff/admin se tu xac nhan Paid sau khi kiem tra tai khoan ngan hang.
             paymentInternalService
                     .updatePaymentMethod(
                             orderId,
-                            PaymentMethod.VN_PAY,
+                            PaymentMethod.BANK_TRANSFER,
                             PaymentMethodStatus.Pending
                     );
 
-            // TODO
-            //      --> Config VnPay
-            //            paymentUrl = vnPayService.createOrder(httpRequest, orderId);
+            clearCart(user.getCart());
+
+            notificationInterface.notifyAdminsOrderConfirmed(userId);
         }
+
+        // Cong thanh toan online (VNPay) dang KHONG duoc su dung cho USER - chi comment lai,
+        // khong xoa, de bat lai sau nay neu can. Hien tai chi ho tro CASH (ship code) va
+        // BANK_TRANSFER (QR chuyen khoan) o tren.
+        // if (request.getPaymentMethod() == PaymentMethod.VN_PAY) {
+        //     payment.setPaymentMethod(PaymentMethod.VN_PAY);
+        //     userOrder.setShipAddress(request.getShipAddress());
+        //     userOrder.setUpdateBy(user.getUserName());
+        //     userOrder.setUpdateAt(LocalDateTime.now());
+        //
+        //     // TODO
+        //     //      --> Config VnPay
+        //     //            paymentUrl = vnPayService.createOrder(httpRequest, orderId);
+        //     log.info("VNPay payment URL created for order [{}]", orderId);
+        //
+        //     orderRepository.save(userOrder);
+        //
+        //     paymentInternalService
+        //             .updatePaymentMethod(
+        //                     orderId,
+        //                     PaymentMethod.VN_PAY,
+        //                     PaymentMethodStatus.Pending
+        //             );
+        // }
 
         UpdateOrderByUserRes response = orderMapper.toGetOrderResponse(userOrder);
         response.setPaymentUrl(paymentUrl);
@@ -264,6 +294,12 @@ public class OrderService {
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+
+        // Chan double-approve / double-cancel: chi xu ly duoc khi don van con Pending.
+        // Neu khong co check nay, goi approve-order 2 lan se tru kho 2 lan cho cung 1 don.
+        if (order.getOrderStatus() != OrderStatus.Pending) {
+            throw new AppException(ErrorCode.ORDER_ALREADY_PROCESSED);
+        }
 
         User customer = order.getUser();
 

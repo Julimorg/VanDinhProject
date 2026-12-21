@@ -67,7 +67,7 @@ public class ProductSelfTypeService {
             return objectMapper.readValue(extraSpecsJson,
                     new TypeReference<Map<String, Object>>() {});
         } catch (JsonProcessingException e) {
-            throw new AppException(ErrorCode.INVALID_EXTRA_SPECSi);
+            throw new AppException(ErrorCode.INVALID_EXTRA_SPECS);
             // hoặc return new HashMap<>() nếu muốn bỏ qua lỗi parse
         }
     }

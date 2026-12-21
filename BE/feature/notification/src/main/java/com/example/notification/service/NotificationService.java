@@ -21,6 +21,7 @@ import com.example.persistence.enumTable.Status;
 import com.example.persistence.enumTable.UserNotifactionSendChannel;
 import com.example.persistence.enumTable.UserNotifactionStatus;
 import com.example.persistence.enumTable.UserRole;
+import com.example.security.Util.UtilSecurityClass;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -165,6 +166,7 @@ public class NotificationService implements NotificationInternalService {
                 .map(notificationMapper::toGetSystemAllNotificationsRes);
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_USER','ROLE_ADMIN','ROLE_STAFF')")
     public MarkNotificationAsReadRes markAsRead(String userNotificationId) {
         UserNotifications un = notificationHelper.findUserNotiOrThrow(userNotificationId);
 
