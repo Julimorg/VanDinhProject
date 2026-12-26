@@ -11,6 +11,7 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddressList;
+import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFDataValidationHelper;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -174,19 +175,42 @@ public class ExcelImportService {
             cell.setCellStyle(sampleStyle);
         }
 
-        //* Dropdown validation cho các cột có options — áp dụng 200 dòng đầu (từ row 2 trở đi)
+        //* Dropdown validation cho các cột có options — áp dụng 2000 dòng đầu (từ row 2 trở đi)
         DataValidationHelper validationHelper = new XSSFDataValidationHelper((XSSFSheet) sheet);
+        Sheet hiddenListSheet = null;
+        int hiddenListColumn = 0;
+
         for (int i = 0; i < columns.size(); i++) {
             List<String> options = columns.get(i).getOptions();
             if (options == null || options.isEmpty()) continue;
 
-            DataValidationConstraint constraint = validationHelper
-                    .createExplicitListConstraint(options.toArray(new String[0]));
+            DataValidationConstraint constraint;
+
+            //? Excel gioi han list "explicit" (liet ke truc tiep) toi da 255 ky tu ca dau phay noi -
+            //? danh sach mau/NCC/danh muc thuc te co the dai hon rat nhieu nen phai ghi ra 1 sheet an
+            //? roi tham chieu theo range thay vi liet ke truc tiep trong constraint.
+            if (String.join(",", options).length() <= 255) {
+                constraint = validationHelper.createExplicitListConstraint(options.toArray(new String[0]));
+            } else {
+                if (hiddenListSheet == null) {
+                    hiddenListSheet = workbook.createSheet("DropdownSource");
+                    workbook.setSheetHidden(workbook.getSheetIndex(hiddenListSheet), true);
+                }
+                for (int r = 0; r < options.size(); r++) {
+                    Row listRow = hiddenListSheet.getRow(r);
+                    if (listRow == null) listRow = hiddenListSheet.createRow(r);
+                    listRow.createCell(hiddenListColumn).setCellValue(options.get(r));
+                }
+                String colRef = CellReference.convertNumToColString(hiddenListColumn);
+                String rangeRef = "DropdownSource!$" + colRef + "$1:$" + colRef + "$" + options.size();
+                constraint = validationHelper.createFormulaListConstraint(rangeRef);
+                hiddenListColumn++;
+            }
+
             CellRangeAddressList range = new CellRangeAddressList(2, 2000, i, i);
             DataValidation validation = validationHelper.createValidation(constraint, range);
             validation.setShowErrorBox(true);
-            validation.createErrorBox("Giá trị không hợp lệ",
-                    "Vui lòng chọn 1 trong các giá trị: " + String.join(", ", options));
+            validation.createErrorBox("Giá trị không hợp lệ", "Vui lòng chọn 1 giá trị hợp lệ trong danh sách sổ xuống");
             sheet.addValidationData(validation);
         }
 
