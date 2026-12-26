@@ -81,11 +81,17 @@ public class ProductSelfTypeService {
                                       String extraSpecsJson) {
         switch (product.getProductType()) {
             case PAINT -> {
-                if (!StringUtils.hasText(colorId) || !StringUtils.hasText(surfaceType)) {
+                if (!StringUtils.hasText(surfaceType)) {
                     throw new AppException(ErrorCode.PRODUCT_TYPE_FIELDS_REQUIRED);
                 }
-                Color color = colorInternalService.getColorById(colorId);
-                requireColorFitsSupplier(color, product);
+                // colorId chi bat buoc khi san pham co mau co dinh/da dat ten (vd Bach Tuyet).
+                // Son pha mau theo Base (A/B/C/D) khong co mau co dinh nen khong co colorId -
+                // ma Base duoc luu o ProductVariant.variantLabel.
+                Color color = null;
+                if (StringUtils.hasText(colorId)) {
+                    color = colorInternalService.getColorById(colorId);
+                    requireColorFitsSupplier(color, product);
+                }
 
                 PaintDetail detail = PaintDetail.builder()
                         .variant(variant)

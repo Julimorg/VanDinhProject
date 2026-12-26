@@ -42,10 +42,15 @@ public class ExcelImportService {
                 throw new AppException(ErrorCode.EXCEL_FILE_EMPTY);
             }
 
-            //? Map: columnIndex -> header text (đọc theo header, không theo index cứng)
+            //? Map: columnIndex -> header text (đọc theo header, không theo index cứng).
+            //? generateTemplate() ghi header cot bat buoc kem hau to " (*)" de nguoi dung
+            //? nhan biet - phai bo hau to nay khi doc lai, neu khong moi lookup theo ten cot
+            //? goc (ca missing-header check lan mapRow cua tung ImportableExcel) se luon that bai.
             Map<Integer, String> columnIndexToHeader = new HashMap<>();
             for (Cell cell : headerRow) {
-                columnIndexToHeader.put(cell.getColumnIndex(), getCellValueAsString(cell).trim());
+                String header = getCellValueAsString(cell).trim();
+                header = header.replaceAll("\\s*\\(\\*\\)\\s*$", "");
+                columnIndexToHeader.put(cell.getColumnIndex(), header);
             }
 
             List<ImportColumnReq> columns = importable.getColumns();

@@ -8,10 +8,9 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 /**
- * 1 dong Excel = 1 Product moi + 1 ProductVariant dau tien cua no (xem CreateProductReq).
- * Muon import nhieu variant cho cung 1 product line (vd nhieu Base/quy cach) can tao product
- * truoc roi dung endpoint "them variant" rieng - import excel hien chi ho tro tao moi, chua
- * gom nhieu dong thanh 1 product.
+ * 1 dong Excel = 1 ProductVariant. Neu productName trung voi 1 dong truoc do trong cung file
+ * (hoac trung 1 Product da co san trong DB) thi dong nay duoc gan them lam variant moi cua
+ * product do, thay vi tao Product moi - xem ProductImportService.saveAll().
  */
 @Data
 @NoArgsConstructor

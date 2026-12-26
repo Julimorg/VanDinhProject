@@ -2,6 +2,7 @@ package com.example.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.product.request.CreateProductReq;
+import com.example.common.dto.product.request.CreateProductVariantReq;
 import com.example.common.dto.product.request.ProductExcelRow;
 import com.example.common.interfaces.category.CategoryInternalService;
 import com.example.common.interfaces.color.ColorInternalService;
@@ -9,7 +10,9 @@ import com.example.common.interfaces.importExcel.ImportableExcel;
 import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.persistence.entity.Category;
 import com.example.persistence.entity.Color;
+import com.example.persistence.entity.Product;
 import com.example.persistence.entity.Supplier;
+import com.example.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
@@ -30,6 +33,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     );
 
     private final ProductService productService;
+    private final ProductRepository productRepository;
     private final CategoryInternalService categoryInternalService;
     private final SupplierInternalService supplierInternalService;
     private final ColorInternalService colorInternalService;
@@ -87,8 +91,9 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                         .options(COMMON_UNITS)
                         .sample("Lít").build(),
                 ImportColumnReq.builder().field("colorName").header("Màu sắc (Paint)").required(false)
-                        .note("Bắt buộc nếu danh mục thuộc loại PAINT. Chọn từ danh sách sổ xuống — " +
-                                "xem chi tiết tại sheet 'Màu sắc'")
+                        .note("Chỉ điền khi sản phẩm có màu cố định/đã đặt tên (vd Bạch Tuyết). " +
+                                "Sơn pha màu theo Base (A/B/C/D) thì để trống cột này, ghi Base vào cột " +
+                                "'Phân loại variant'. Chọn từ danh sách sổ xuống — xem chi tiết tại sheet 'Màu sắc'")
                         .options(colorLabels)
                         .build(),
                 ImportColumnReq.builder().field("surfaceType").header("Bề mặt (Paint)").required(false)
@@ -200,13 +205,50 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     @Override
     public void saveAll(List<ProductExcelRow> validData) {
         Set<String> skusInFile = new HashSet<>();
+        // Theo dung nghiep vu that: nhieu dong trong file co the cung 1 product line (vd
+        // cung "NP WEATHERGUARD SIEU BONG" nhung khac Base/quy cach) - dong nao gap ten
+        // san pham lan dau thi tao Product moi, dong sau cung ten thi gan them lam variant
+        // cua product do (ca trong file lan product da co san tu truoc trong DB).
+        Map<String, String> productIdByName = new HashMap<>();
 
         for (ProductExcelRow row : validData) {
             if (!skusInFile.add(row.getSku())) {
                 throw new RuntimeException("Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
             }
-            productService.createProduct(toCreateProductReq(row));
+
+            String productId = productIdByName.get(row.getProductName());
+            if (productId == null) {
+                productId = productRepository.findByProductName(row.getProductName())
+                        .map(Product::getProductId)
+                        .orElse(null);
+            }
+
+            if (productId == null) {
+                var created = productService.createProduct(toCreateProductReq(row));
+                productIdByName.put(row.getProductName(), created.getProductId());
+            } else {
+                productService.createProductVariant(productId, toCreateProductVariantReq(row));
+                productIdByName.put(row.getProductName(), productId);
+            }
         }
+    }
+
+    private CreateProductVariantReq toCreateProductVariantReq(ProductExcelRow row) {
+        return CreateProductVariantReq.builder()
+                .sku(row.getSku())
+                .price(row.getPrice())
+                .quantity(row.getQuantity())
+                .discount(row.getDiscount())
+                .variantLabel(row.getVariantLabel())
+                .packSpec(row.getPackSpec())
+                .unit(row.getUnit())
+                .colorId(row.getColorId())
+                .surfaceType(row.getSurfaceType())
+                .toolType(row.getToolType())
+                .toolSize(row.getToolSize())
+                .chemicalType(row.getChemicalType())
+                .extraSpecs(row.getExtraSpecs())
+                .build();
     }
 
     private CreateProductReq toCreateProductReq(ProductExcelRow row) {

@@ -14,6 +14,8 @@ public interface ProductRepository extends JpaRepository<Product, String>, JpaSp
 
     boolean existsByProductName(String productName);
 
+    java.util.Optional<Product> findByProductName(String productName);
+
     Product findByProductId(String productId);
 
     List<Product> findTop10ByOrderByCreateAtDesc();
