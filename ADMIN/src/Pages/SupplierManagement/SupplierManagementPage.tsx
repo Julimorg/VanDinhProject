@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Table, Pagination, Input, Button, Space, Typography, Card, Spin } from 'antd';
+import { Table, Pagination, Input, Button, Space, Typography, Card, Spin, Upload, Modal, List } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -9,12 +9,20 @@ import {
   EditOutlined,
   DeleteOutlined,
   EyeOutlined,
+  UploadOutlined,
+  DownloadOutlined,
 } from '@ant-design/icons';
 import { useGetAllSupplier } from './Hook/useGetSupplier';
 import { useDebounce } from '@/Hook/useDebounce';
 import AddSupplierModal from './Components/CreateSupplierModal';
 import EditSupplierModal from './Components/EditSupplierModal';
 import DeleteSupplierModal from './Components/DeleteSupplierModal';
+import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
+import {
+  useImportSupplierExcel,
+  useDownloadSupplierImportTemplate,
+  ImportExcelError,
+} from './Hook/useImportSupplierExcel';
 
 const { Title, Text } = Typography;
 
@@ -29,6 +37,12 @@ const SupplierManagementPage: React.FC = () => {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState<boolean>(false);
   const [selectedSupplier, setSelectedSupplier] = useState<any>(null);
   const [selectedSupplierToDelete, setSelectedSupplierToDelete] = useState<any>(null);
+
+  const [importErrorModalOpen, setImportErrorModalOpen] = useState(false);
+  const [importRowErrors, setImportRowErrors] = useState<IImportRowError[]>([]);
+
+  const importExcelMutation = useImportSupplierExcel();
+  const downloadTemplateMutation = useDownloadSupplierImportTemplate();
 
   const debouncedKeyword = useDebounce(searchTerm, 300);
 
@@ -54,6 +68,21 @@ const SupplierManagementPage: React.FC = () => {
   //? Điều hướng sang trang chi tiết supplier
   const handleViewDetail = (supplier: any) => {
     navigate(`/suppliers/${supplier.supplierId}`);
+  };
+
+  const handleImportExcel = (file: File) => {
+    importExcelMutation.mutate(file, {
+      onSuccess: () => {
+        refetch();
+      },
+      onError: (error: ImportExcelError) => {
+        if (error.rowErrors?.length) {
+          setImportRowErrors(error.rowErrors);
+          setImportErrorModalOpen(true);
+        }
+      },
+    });
+    return false;
   };
 
   const columns: ColumnsType<any> = [
@@ -279,15 +308,33 @@ const SupplierManagementPage: React.FC = () => {
             Tổng số: {pagination.totalElements} nhà cung cấp
           </Text>
         </div>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={handleOpenModal}
-          size="large"
-          className="w-full sm:w-auto"
-        >
-          Thêm nhà cung cấp
-        </Button>
+        <Space wrap className="w-full sm:w-auto justify-end">
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={handleOpenModal}
+            size="large"
+            className="w-full sm:w-auto"
+          >
+            Thêm nhà cung cấp
+          </Button>
+
+          <Space.Compact>
+            <Upload accept=".xlsx,.xls" showUploadList={false} beforeUpload={handleImportExcel}>
+              <Button icon={<UploadOutlined />} size="large" loading={importExcelMutation.isPending}>
+                Import Excel
+              </Button>
+            </Upload>
+            <Button
+              icon={<DownloadOutlined />}
+              size="large"
+              onClick={() => downloadTemplateMutation.mutate()}
+              loading={downloadTemplateMutation.isPending}
+            >
+              Tải Template
+            </Button>
+          </Space.Compact>
+        </Space>
       </div>
 
       <Card className="mb-6 shadow-sm border-0 bg-white rounded-xl" bodyStyle={{ padding: '16px' }}>
@@ -370,6 +417,37 @@ const SupplierManagementPage: React.FC = () => {
           handleSuccess();
         }}
       />
+
+      {/* Modal hiển thị chi tiết lỗi import Excel */}
+      <Modal
+        title={`Import thất bại — ${importRowErrors.length} dòng bị lỗi`}
+        open={importErrorModalOpen}
+        onCancel={() => setImportErrorModalOpen(false)}
+        footer={
+          <Button key="close" onClick={() => setImportErrorModalOpen(false)}>
+            Đóng
+          </Button>
+        }
+        width={600}
+      >
+        <List
+          dataSource={importRowErrors}
+          renderItem={(item) => (
+            <List.Item>
+              <List.Item.Meta
+                title={`Dòng ${item.rowNumber}`}
+                description={
+                  <ul style={{ marginBottom: 0, paddingLeft: 20 }}>
+                    {item.messages.map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
+                }
+              />
+            </List.Item>
+          )}
+        />
+      </Modal>
     </div>
   );
 };

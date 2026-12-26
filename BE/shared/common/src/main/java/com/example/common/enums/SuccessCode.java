@@ -110,6 +110,8 @@ public enum SuccessCode {
     // ======================= IMPORT FILE =======================
     IMPORT_TEMPLATE("Import Template Successfully!", HttpStatus.OK),
     IMPORT_PRODUCT_EXCEL_FILE("Import Product File Successfully!", HttpStatus.OK),
+    IMPORT_CATEGORY_EXCEL_FILE("Import Category File Successfully!", HttpStatus.OK),
+    IMPORT_SUPPLIER_EXCEL_FILE("Import Supplier File Successfully!", HttpStatus.OK),
 
 
     // ======================= COLOR =======================

@@ -1,10 +1,13 @@
 package com.example.controller;
 
+import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.dto.category.request.CreateCategoryReq;
 import com.example.common.dto.category.request.UpdateCategoryReq;
 import com.example.common.dto.category.response.*;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
+import com.example.common.service.ExcelImportService;
+import com.example.service.CategoryImportService;
 import com.example.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +19,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,6 +30,30 @@ import java.util.List;
 public class CategoryController {
 
     private final CategoryService categoryService;
+
+    private final ExcelImportService excelImportService;
+
+    private final CategoryImportService categoryImportService;
+
+    @PostMapping(value = "/import-excel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ApiResponse<ImportSummaryRes> importCategoriesFromExcel(@RequestParam("file") MultipartFile file) {
+        return ApiResponse.<ImportSummaryRes>builder()
+                .status_code(SuccessCode.IMPORT_CATEGORY_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.IMPORT_CATEGORY_EXCEL_FILE.getMessage())
+                .data(excelImportService.importExcel(file, categoryImportService))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @GetMapping("/import-template")
+    ApiResponse<byte[]> downloadImportTemplate() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.IMPORT_TEMPLATE.getStatusCode().value())
+                .message(SuccessCode.IMPORT_TEMPLATE.getMessage())
+                .data(excelImportService.generateTemplate(categoryImportService))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
 
     @PostMapping(value = "/create-category", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<CreateCategoryRes> createCategory(@ModelAttribute CreateCategoryReq request){

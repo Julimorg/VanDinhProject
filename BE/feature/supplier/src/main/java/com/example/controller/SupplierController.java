@@ -1,10 +1,13 @@
 package com.example.controller;
 
+import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.dto.supplier.request.CreateSupplierReq;
 import com.example.common.dto.supplier.request.UpdateSupplierReq;
 import com.example.common.dto.supplier.response.*;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
+import com.example.common.service.ExcelImportService;
+import com.example.service.SupplierImportService;
 import com.example.service.SupplierService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +31,30 @@ import java.util.List;
 public class SupplierController {
 
     private final SupplierService supplierService;
+
+    private final ExcelImportService excelImportService;
+
+    private final SupplierImportService supplierImportService;
+
+    @PostMapping(value = "/import-excel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<ImportSummaryRes> importSuppliersFromExcel(@RequestParam("file") MultipartFile file) {
+        return ApiResponse.<ImportSummaryRes>builder()
+                .status_code(SuccessCode.IMPORT_SUPPLIER_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.IMPORT_SUPPLIER_EXCEL_FILE.getMessage())
+                .data(excelImportService.importExcel(file, supplierImportService))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @GetMapping("/import-template")
+    public ApiResponse<byte[]> downloadImportTemplate() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.IMPORT_TEMPLATE.getStatusCode().value())
+                .message(SuccessCode.IMPORT_TEMPLATE.getMessage())
+                .data(excelImportService.generateTemplate(supplierImportService))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
 
 
     @GetMapping("/select-suppliers")

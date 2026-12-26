@@ -1,14 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
-import { Table, Pagination, Input, Button, Space, Typography, Image, Card, Row, Col, Grid, Spin, } from 'antd';
+import { Table, Pagination, Input, Button, Space, Typography, Image, Card, Row, Col, Grid, Spin, Upload, Modal, List, } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, CalendarOutlined, SortAscendingOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, } from '@ant-design/icons';
+import { SearchOutlined, CalendarOutlined, SortAscendingOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, UploadOutlined, DownloadOutlined, } from '@ant-design/icons';
 import EditCategoryModal from './Components/EditCategoryModal';
 import CreateCategoryModal from './Components/CreateCategoryModal';
 import { useGetAllCategory } from './Hook/useGetCategory';
 import { useDebounce } from '@/Hook/useDebounce';
 import DeleteCategoryModal from './Components/DeleteCategoryModal';
 import { PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
+import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
+import {
+  useImportCategoryExcel,
+  useDownloadCategoryImportTemplate,
+  ImportExcelError,
+} from './Hook/useImportCategoryExcel';
 
 const producTypeLabel = (type?: string) =>
   PRODUC_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type ?? '—';
@@ -30,6 +36,12 @@ const CategoryManagementPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedCategoryForDelete, setSelectedCategoryForDelete] = useState<any>(null);
+
+  const [importErrorModalOpen, setImportErrorModalOpen] = useState(false);
+  const [importRowErrors, setImportRowErrors] = useState<IImportRowError[]>([]);
+
+  const importExcelMutation = useImportCategoryExcel();
+  const downloadTemplateMutation = useDownloadCategoryImportTemplate();
 
   const [page, setPage] = useState({
     size: 10,
@@ -54,6 +66,21 @@ const CategoryManagementPage: React.FC = () => {
       console.error('Lỗi fetch categories:', error);
     }
   }, [error]);
+
+  const handleImportExcel = (file: File) => {
+    importExcelMutation.mutate(file, {
+      onSuccess: () => {
+        refetch();
+      },
+      onError: (error: ImportExcelError) => {
+        if (error.rowErrors?.length) {
+          setImportRowErrors(error.rowErrors);
+          setImportErrorModalOpen(true);
+        }
+      },
+    });
+    return false;
+  };
 
 
 
@@ -259,6 +286,21 @@ const CategoryManagementPage: React.FC = () => {
                       Thêm danh mục
                     </Button>
 
+                    <Space.Compact>
+                      <Upload accept=".xlsx,.xls" showUploadList={false} beforeUpload={handleImportExcel}>
+                        <Button icon={<UploadOutlined />} size={screens.xs ? 'middle' : 'large'} loading={importExcelMutation.isPending}>
+                          Import Excel
+                        </Button>
+                      </Upload>
+                      <Button
+                        icon={<DownloadOutlined />}
+                        size={screens.xs ? 'middle' : 'large'}
+                        onClick={() => downloadTemplateMutation.mutate()}
+                        loading={downloadTemplateMutation.isPending}
+                      >
+                        Tải Template
+                      </Button>
+                    </Space.Compact>
 
                     <Button
                       icon={<SortAscendingOutlined />}
@@ -349,6 +391,37 @@ const CategoryManagementPage: React.FC = () => {
 
         </Card>
       )}
+
+      {/* Modal hiển thị chi tiết lỗi import Excel */}
+      <Modal
+        title={`Import thất bại — ${importRowErrors.length} dòng bị lỗi`}
+        open={importErrorModalOpen}
+        onCancel={() => setImportErrorModalOpen(false)}
+        footer={
+          <Button key="close" onClick={() => setImportErrorModalOpen(false)}>
+            Đóng
+          </Button>
+        }
+        width={600}
+      >
+        <List
+          dataSource={importRowErrors}
+          renderItem={(item) => (
+            <List.Item>
+              <List.Item.Meta
+                title={`Dòng ${item.rowNumber}`}
+                description={
+                  <ul style={{ marginBottom: 0, paddingLeft: 20 }}>
+                    {item.messages.map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
+                }
+              />
+            </List.Item>
+          )}
+        />
+      </Modal>
     </div>
   );
 };

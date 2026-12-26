@@ -330,6 +330,20 @@ export const docApi = {
     return res.data;
   },
 
+  ImportSuppliersExcel: async (file: File): Promise<IApiResponse<IImportSummaryRes>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axiosClient.post('/supplier/import-excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  DownloadSupplierImportTemplate: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/supplier/import-template');
+    return res.data;
+  },
+
   //* ======================================================== Category  ======================================================== */
 
   GetCategorySelection: async (): Promise<IApiResponse<IGetCategorySelectionResponse>> => {
@@ -400,6 +414,20 @@ export const docApi = {
       },
     });
 
+    return res.data;
+  },
+
+  ImportCategoriesExcel: async (file: File): Promise<IApiResponse<IImportSummaryRes>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axiosClient.post('/categories/import-excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  DownloadCategoryImportTemplate: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/categories/import-template');
     return res.data;
   },
 

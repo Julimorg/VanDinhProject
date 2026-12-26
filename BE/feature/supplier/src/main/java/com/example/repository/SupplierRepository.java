@@ -7,4 +7,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface SupplierRepository extends JpaRepository<Supplier, String>, JpaSpecificationExecutor<Supplier> {
+
+    boolean existsBySupplierPhone(String supplierPhone);
+
+    boolean existsBySupplierEmail(String supplierEmail);
 }
