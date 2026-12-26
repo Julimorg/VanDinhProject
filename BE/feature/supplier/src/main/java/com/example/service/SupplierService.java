@@ -89,6 +89,9 @@ public class SupplierService implements SupplierPublicService {
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public CreateSupplierRes createSupplier(CreateSupplierReq request){
 
+        if (supplierRepository.existsBySupplierNameIgnoreCase(request.getSupplierName())) {
+            throw new AppException(ErrorCode.SUPPLIER_EXISTED);
+        }
 
         var supplier = supplierMapper.toCreateSupplierReq(request);
 

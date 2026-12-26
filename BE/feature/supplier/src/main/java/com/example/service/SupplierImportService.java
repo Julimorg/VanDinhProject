@@ -56,6 +56,8 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
         List<String> errors = new ArrayList<>();
 
         if (!StringUtils.hasText(row.getSupplierName())) errors.add("Tên nhà cung cấp không được trống");
+        else if (supplierRepository.existsBySupplierNameIgnoreCase(row.getSupplierName()))
+            errors.add("Nhà cung cấp '" + row.getSupplierName() + "' đã tồn tại");
 
         if (StringUtils.hasText(row.getSupplierPhone()) && supplierRepository.existsBySupplierPhone(row.getSupplierPhone()))
             errors.add("Số điện thoại '" + row.getSupplierPhone() + "' đã được dùng bởi nhà cung cấp khác");
@@ -68,10 +70,15 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
 
     @Override
     public void saveAll(List<SupplierExcelRow> validData) {
+        Set<String> namesInFile = new HashSet<>();
         Set<String> phonesInFile = new HashSet<>();
         Set<String> emailsInFile = new HashSet<>();
 
         for (SupplierExcelRow row : validData) {
+            String normalizedName = row.getSupplierName().trim().toLowerCase();
+            if (!namesInFile.add(normalizedName)) {
+                throw new RuntimeException("Tên nhà cung cấp bị trùng trong file: " + row.getSupplierName());
+            }
             if (StringUtils.hasText(row.getSupplierPhone()) && !phonesInFile.add(row.getSupplierPhone())) {
                 throw new RuntimeException("Số điện thoại bị trùng trong file: " + row.getSupplierPhone());
             }

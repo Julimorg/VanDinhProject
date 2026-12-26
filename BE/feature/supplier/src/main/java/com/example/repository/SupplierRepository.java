@@ -11,4 +11,6 @@ public interface SupplierRepository extends JpaRepository<Supplier, String>, Jpa
     boolean existsBySupplierPhone(String supplierPhone);
 
     boolean existsBySupplierEmail(String supplierEmail);
+
+    boolean existsBySupplierNameIgnoreCase(String supplierName);
 }

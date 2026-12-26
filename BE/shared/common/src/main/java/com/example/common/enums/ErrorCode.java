@@ -82,6 +82,7 @@ public enum ErrorCode {
     ),
     // ======================= SUPPLIER =======================
     SUPPLIER_NOT_EXISTED("Supplier Not Existed", HttpStatus.BAD_REQUEST),
+    SUPPLIER_EXISTED("Supplier Existed", HttpStatus.BAD_REQUEST),
     SUPPLIER_NOT_FOUND("Supplier Not Found", HttpStatus.NOT_FOUND),
     SUPPLIER_HAS_DEPENDENTS(
         "Cannot delete this supplier: there are still Products or Colors linked to it!",
