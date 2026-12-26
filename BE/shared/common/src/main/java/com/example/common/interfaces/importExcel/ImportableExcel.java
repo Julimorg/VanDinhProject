@@ -24,4 +24,13 @@ public interface ImportableExcel<T> {
     default void addReferenceSheets(XSSFWorkbook workbook) {
     }
 
+    //* Hook chay 1 lan truoc khi doc tung dong (vd preload du lieu tra cuu de mapRow khong phai
+    //* query lai tu dau cho moi dong - file vai nghin dong ma query lai moi dong se rat cham).
+    default void beforeImport() {
+    }
+
+    //* Luon duoc goi sau khi import xong (ke ca khi loi) de don dep du lieu preload o beforeImport().
+    default void afterImport() {
+    }
+
 }

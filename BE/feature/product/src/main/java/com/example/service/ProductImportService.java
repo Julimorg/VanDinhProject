@@ -38,23 +38,65 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     private final SupplierInternalService supplierInternalService;
     private final ColorInternalService colorInternalService;
 
+    //* Cache tam thoi cho 1 lan import - mapRow() duoc goi cho tung dong (co the hang nghin dong),
+    //* neu khong cache thi se query lai toan bo supplier/category/color tu dau cho MOI dong, rat
+    //* cham tren file lon. ThreadLocal vi ProductImportService la singleton bean dung chung cho
+    //* nhieu request - beforeImport()/afterImport() dam bao cache chi song trong dung 1 lan import.
+    private final ThreadLocal<List<Supplier>> supplierCache = new ThreadLocal<>();
+    private final ThreadLocal<List<Category>> categoryCache = new ThreadLocal<>();
+    private final ThreadLocal<List<Color>> colorCache = new ThreadLocal<>();
+
+    @Override
+    public void beforeImport() {
+        List<Supplier> suppliers = supplierInternalService.getAllSuppliers();
+        List<Category> categories = categoryInternalService.getAllCategories();
+        List<Color> colors = colorInternalService.getAllColors();
+        supplierCache.set(suppliers);
+        categoryCache.set(categories);
+        colorCache.set(colors);
+        log.info("Preloaded import lookup cache: {} suppliers, {} categories, {} colors",
+                suppliers.size(), categories.size(), colors.size());
+    }
+
+    @Override
+    public void afterImport() {
+        supplierCache.remove();
+        categoryCache.remove();
+        colorCache.remove();
+    }
+
+    private List<Supplier> allSuppliers() {
+        List<Supplier> cached = supplierCache.get();
+        return cached != null ? cached : supplierInternalService.getAllSuppliers();
+    }
+
+    private List<Category> allCategories() {
+        List<Category> cached = categoryCache.get();
+        return cached != null ? cached : categoryInternalService.getAllCategories();
+    }
+
+    private List<Color> allColors() {
+        List<Color> cached = colorCache.get();
+        return cached != null ? cached : colorInternalService.getAllColors();
+    }
+
     @Override
     public List<ImportColumnReq> getColumns() {
-        List<String> categoryLabels = categoryInternalService.getAllCategories().stream()
+        List<String> categoryLabels = allCategories().stream()
                 .map(Category::getCategoryName)
                 .filter(StringUtils::hasText)
                 .distinct()
                 .sorted()
                 .toList();
 
-        List<String> supplierLabels = supplierInternalService.getAllSuppliers().stream()
+        List<String> supplierLabels = allSuppliers().stream()
                 .map(Supplier::getSupplierName)
                 .filter(StringUtils::hasText)
                 .distinct()
                 .sorted()
                 .toList();
 
-        List<String> colorLabels = colorInternalService.getAllColors().stream()
+        List<String> colorLabels = allColors().stream()
                 .map(this::colorLabel)
                 .distinct()
                 .sorted()
@@ -144,7 +186,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
     private String resolveSupplierId(String supplierName) {
         if (!StringUtils.hasText(supplierName)) return null;
-        List<Supplier> matches = supplierInternalService.getAllSuppliers().stream()
+        List<Supplier> matches = allSuppliers().stream()
                 .filter(s -> supplierName.trim().equalsIgnoreCase(s.getSupplierName()))
                 .toList();
         if (matches.isEmpty()) {
@@ -165,7 +207,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
     private String resolveCategoryId(String categoryName) {
         if (!StringUtils.hasText(categoryName)) return null;
-        List<Category> matches = categoryInternalService.getAllCategories().stream()
+        List<Category> matches = allCategories().stream()
                 .filter(c -> categoryName.trim().equalsIgnoreCase(c.getCategoryName()))
                 .toList();
         if (matches.isEmpty()) {
@@ -180,7 +222,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
     private String resolveColorId(String colorLabelValue) {
         if (!StringUtils.hasText(colorLabelValue)) return null;
-        List<Color> matches = colorInternalService.getAllColors().stream()
+        List<Color> matches = allColors().stream()
                 .filter(c -> colorLabelValue.trim().equalsIgnoreCase(colorLabel(c)))
                 .toList();
         if (matches.isEmpty()) {
@@ -294,7 +336,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         Sheet sheet = workbook.createSheet("Danh mục");
         writeReferenceHeader(workbook, sheet, "Tên danh mục", "Loại (quyết định cột bắt buộc)");
 
-        List<Category> categories = categoryInternalService.getAllCategories().stream()
+        List<Category> categories = allCategories().stream()
                 .sorted(Comparator.comparing(Category::getCategoryName, Comparator.nullsLast(String::compareTo)))
                 .toList();
 
@@ -312,7 +354,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         Sheet sheet = workbook.createSheet("Nhà cung cấp");
         writeReferenceHeader(workbook, sheet, "Tên nhà cung cấp", "Số điện thoại");
 
-        List<Supplier> suppliers = supplierInternalService.getAllSuppliers().stream()
+        List<Supplier> suppliers = allSuppliers().stream()
                 .sorted(Comparator.comparing(Supplier::getSupplierName, Comparator.nullsLast(String::compareTo)))
                 .toList();
 
@@ -330,7 +372,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         Sheet sheet = workbook.createSheet("Màu sắc");
         writeReferenceHeader(workbook, sheet, "Giá trị dropdown (Màu sắc (Paint))", "Nhà cung cấp");
 
-        List<Color> colors = colorInternalService.getAllColors().stream()
+        List<Color> colors = allColors().stream()
                 .sorted(Comparator.comparing(this::colorLabel))
                 .toList();
 

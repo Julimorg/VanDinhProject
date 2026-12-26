@@ -33,83 +33,88 @@ public class ExcelImportService {
         List<T> validRows = new ArrayList<>();
         List<ImportRowErrorRes> errors = new ArrayList<>();
 
-        try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
+        importable.beforeImport();
+        try {
+            try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
 
-            Sheet sheet = workbook.getSheetAt(0);
-            Row headerRow = sheet.getRow(0);
+                Sheet sheet = workbook.getSheetAt(0);
+                Row headerRow = sheet.getRow(0);
 
-            if (headerRow == null) {
-                throw new AppException(ErrorCode.EXCEL_FILE_EMPTY);
-            }
-
-            //? Map: columnIndex -> header text (đọc theo header, không theo index cứng).
-            //? generateTemplate() ghi header cot bat buoc kem hau to " (*)" de nguoi dung
-            //? nhan biet - phai bo hau to nay khi doc lai, neu khong moi lookup theo ten cot
-            //? goc (ca missing-header check lan mapRow cua tung ImportableExcel) se luon that bai.
-            Map<Integer, String> columnIndexToHeader = new HashMap<>();
-            for (Cell cell : headerRow) {
-                String header = getCellValueAsString(cell).trim();
-                header = header.replaceAll("\\s*\\(\\*\\)\\s*$", "");
-                columnIndexToHeader.put(cell.getColumnIndex(), header);
-            }
-
-            List<ImportColumnReq> columns = importable.getColumns();
-            Set<String> foundHeaders = new HashSet<>(columnIndexToHeader.values());
-
-            List<String> missingHeaders = columns.stream()
-                    .filter(ImportColumnReq::isRequired)
-                    .map(ImportColumnReq::getHeader)
-                    .filter(header -> !foundHeaders.contains(header))
-                    .toList();
-
-            if (!missingHeaders.isEmpty()) {
-                throw new AppException(ErrorCode.EXCEL_MISSING_REQUIRED_COLUMN,
-                        "Thiếu cột bắt buộc trong file Excel: " + String.join(", ", missingHeaders));
-            }
-
-            int lastRowNum = sheet.getLastRowNum();
-
-            for (int rowIdx = 1; rowIdx <= lastRowNum; rowIdx++) {
-                Row row = sheet.getRow(rowIdx);
-                if (row == null || isRowEmpty(row)) continue;
-
-                Map<String, String> rawRow = new HashMap<>();
-                for (Map.Entry<Integer, String> entry : columnIndexToHeader.entrySet()) {
-                    rawRow.put(entry.getValue(), getCellValueAsString(row.getCell(entry.getKey())));
+                if (headerRow == null) {
+                    throw new AppException(ErrorCode.EXCEL_FILE_EMPTY);
                 }
 
-                int excelRowNumber = rowIdx + 1; // +1 vì Excel hiển thị 1-based, header ở dòng 1
+                //? Map: columnIndex -> header text (đọc theo header, không theo index cứng).
+                //? generateTemplate() ghi header cot bat buoc kem hau to " (*)" de nguoi dung
+                //? nhan biet - phai bo hau to nay khi doc lai, neu khong moi lookup theo ten cot
+                //? goc (ca missing-header check lan mapRow cua tung ImportableExcel) se luon that bai.
+                Map<Integer, String> columnIndexToHeader = new HashMap<>();
+                for (Cell cell : headerRow) {
+                    String header = getCellValueAsString(cell).trim();
+                    header = header.replaceAll("\\s*\\(\\*\\)\\s*$", "");
+                    columnIndexToHeader.put(cell.getColumnIndex(), header);
+                }
 
-                try {
-                    T data = importable.mapRow(rawRow, excelRowNumber);
-                    List<String> rowErrors = importable.validateRow(data, excelRowNumber);
+                List<ImportColumnReq> columns = importable.getColumns();
+                Set<String> foundHeaders = new HashSet<>(columnIndexToHeader.values());
 
-                    if (rowErrors.isEmpty()) {
-                        validRows.add(data);
-                    } else {
-                        errors.add(new ImportRowErrorRes(excelRowNumber, rowErrors));
+                List<String> missingHeaders = columns.stream()
+                        .filter(ImportColumnReq::isRequired)
+                        .map(ImportColumnReq::getHeader)
+                        .filter(header -> !foundHeaders.contains(header))
+                        .toList();
+
+                if (!missingHeaders.isEmpty()) {
+                    throw new AppException(ErrorCode.EXCEL_MISSING_REQUIRED_COLUMN,
+                            "Thiếu cột bắt buộc trong file Excel: " + String.join(", ", missingHeaders));
+                }
+
+                int lastRowNum = sheet.getLastRowNum();
+
+                for (int rowIdx = 1; rowIdx <= lastRowNum; rowIdx++) {
+                    Row row = sheet.getRow(rowIdx);
+                    if (row == null || isRowEmpty(row)) continue;
+
+                    Map<String, String> rawRow = new HashMap<>();
+                    for (Map.Entry<Integer, String> entry : columnIndexToHeader.entrySet()) {
+                        rawRow.put(entry.getValue(), getCellValueAsString(row.getCell(entry.getKey())));
                     }
-                } catch (Exception e) {
-                    errors.add(new ImportRowErrorRes(excelRowNumber, List.of(e.getMessage())));
+
+                    int excelRowNumber = rowIdx + 1; // +1 vì Excel hiển thị 1-based, header ở dòng 1
+
+                    try {
+                        T data = importable.mapRow(rawRow, excelRowNumber);
+                        List<String> rowErrors = importable.validateRow(data, excelRowNumber);
+
+                        if (rowErrors.isEmpty()) {
+                            validRows.add(data);
+                        } else {
+                            errors.add(new ImportRowErrorRes(excelRowNumber, rowErrors));
+                        }
+                    } catch (Exception e) {
+                        errors.add(new ImportRowErrorRes(excelRowNumber, List.of(e.getMessage())));
+                    }
                 }
+
+            } catch (IOException e) {
+                log.error("Đọc file Excel thất bại: {}", e.getMessage(), e);
+                throw new AppException(ErrorCode.EXCEL_READ_FAILED);
             }
 
-        } catch (IOException e) {
-            log.error("Đọc file Excel thất bại: {}", e.getMessage(), e);
-            throw new AppException(ErrorCode.EXCEL_READ_FAILED);
+            //* Rollback toàn bộ file nếu có bất kỳ dòng nào lỗi
+            if (!errors.isEmpty()) {
+                throw new ExcelImportException(errors);
+            }
+
+            importable.saveAll(validRows);
+
+            return ImportSummaryRes.builder()
+                    .importedCount(validRows.size())
+                    .message("Import thành công " + validRows.size() + " dòng")
+                    .build();
+        } finally {
+            importable.afterImport();
         }
-
-        //* Rollback toàn bộ file nếu có bất kỳ dòng nào lỗi
-        if (!errors.isEmpty()) {
-            throw new ExcelImportException(errors);
-        }
-
-        importable.saveAll(validRows);
-
-        return ImportSummaryRes.builder()
-                .importedCount(validRows.size())
-                .message("Import thành công " + validRows.size() + " dòng")
-                .build();
     }
 
     public byte[] generateTemplate(ImportableExcel<?> importable) {
