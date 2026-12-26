@@ -150,11 +150,17 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         if (matches.isEmpty()) {
             throw new RuntimeException("Không tìm thấy nhà cung cấp: " + supplierName);
         }
-        if (matches.size() > 1) {
-            throw new RuntimeException("Tên nhà cung cấp '" + supplierName + "' bị trùng cho nhiều nhà cung cấp, " +
-                    "vui lòng đổi tên cho rõ ràng trước khi import");
+        if (matches.size() == 1) {
+            return matches.get(0).getSupplierId();
         }
-        return matches.get(0).getSupplierId();
+        // Ten nha cung cap bi trung (du lieu cu con sot lai) -> uu tien ban ghi tao som nhat,
+        // vi day thuong la ban ghi goc, con cac ban ghi trung sau thuong la du lieu import lai bi rong.
+        Supplier oldest = matches.stream()
+                .min(Comparator.comparing(Supplier::getCreateAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .orElseThrow();
+        log.warn("Ten nha cung cap '{}' bi trung cho {} ban ghi, chon ban ghi tao som nhat (id={})",
+                supplierName, matches.size(), oldest.getSupplierId());
+        return oldest.getSupplierId();
     }
 
     private String resolveCategoryId(String categoryName) {
