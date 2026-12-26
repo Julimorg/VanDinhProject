@@ -10,6 +10,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class GetProductQuantityRequest {
-    private String productId;
+    private String variantId;
     private int quantity;
 }

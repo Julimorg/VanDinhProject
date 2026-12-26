@@ -12,7 +12,6 @@ public interface CartMapper {
 
     Cart toGetCartByIdWithInterface( Cart cart);
 
-//    @Mapping(source = "user.userId",  target = "userId")
     @Mapping(source = "createAt",     target = "createdAt")
     @Mapping(source = "updateAt",     target = "updatedAt")
     @Mapping(source = "cartItems",    target = "items")
@@ -23,17 +22,18 @@ public interface CartMapper {
     CartItemDetailRes toCartItemDetailRes(CartItem cartItem);
 
 
-    @Mapping(source = "product.productId",              target = "productId")
-    @Mapping(source = "product.productName",            target = "productName")
-    @Mapping(source = "product.productImage",           target = "productImage")
-//    @Mapping(source = "product.productVolume",          target = "productVolume")
-//    @Mapping(source = "product.productUnit",            target = "productUnit")
-    @Mapping(source = "product.productCode",            target = "productCode")
-    @Mapping(source = "quantity",                       target = "productQuantity")
-    @Mapping(source = "product.discount",               target = "discount")
-    @Mapping(source = "product.productPrice",           target = "productPrice")
-//    @Mapping(source = "product.color.colorCode",        target = "colorName")
-    @Mapping(source = "product.category.categoryName",  target = "categoryName")
+    @Mapping(source = "variant.product.productId",       target = "productId")
+    @Mapping(source = "variant.variantId",                target = "variantId")
+    @Mapping(source = "variant.product.productName",     target = "productName")
+    @Mapping(source = "variant.product.productImage",    target = "productImage")
+    @Mapping(source = "variant.variantLabel",             target = "variantLabel")
+    @Mapping(source = "variant.packSpec",                 target = "packSpec")
+    @Mapping(source = "variant.unit",                     target = "unit")
+    @Mapping(source = "variant.sku",                      target = "sku")
+    @Mapping(source = "quantity",                         target = "productQuantity")
+    @Mapping(source = "variant.discount",                 target = "discount")
+    @Mapping(source = "variant.price",                    target = "productPrice")
+    @Mapping(source = "variant.product.category.categoryName", target = "categoryName")
     ProductForCartItem toProductForCartItem(CartItem cartItem);
 
 

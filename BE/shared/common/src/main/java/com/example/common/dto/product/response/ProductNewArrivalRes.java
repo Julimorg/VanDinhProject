@@ -18,14 +18,8 @@ public class ProductNewArrivalRes {
     private String productName;
     private String productDescription;
     private List<String> productImage;
-    private String productVolume;
-    private String productUnit;
-    private String productCode;
-    private int productQuantity;
-    private double discount;
-    private BigDecimal productPrice;
     private String supplierName;
-    private String colorName;
     private String categoryName;
+    private BigDecimal minPrice;
     private LocalDateTime createAt;
 }

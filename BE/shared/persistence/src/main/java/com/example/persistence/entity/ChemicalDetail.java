@@ -19,18 +19,15 @@ import java.util.Map;
 public class ChemicalDetail {
 
     @Id
-    private String productId;
+    private String variantId;
 
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId
-    @JoinColumn(name = "product_id")
-    private Product product;
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
 
     @Column(name = "chemical_color")
     private String chemicalColor;
-
-    @Column(name = "volume")
-    private String volume;
 
     @Column(name = "chemical_type")
     private String chemicalType;

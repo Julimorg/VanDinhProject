@@ -1,6 +1,7 @@
 package com.example.persistence.entity;
 
 
+import com.example.persistence.enumTable.ProducType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -24,6 +25,13 @@ public class Category {
     private String categoryName;
     private String categoryDescription;
     private String categoryImage;
+
+    // Discriminator: quyet dinh Product thuoc category nay se co detail-table nao
+    // (PaintDetail/ToolDetail/ChemicalDetail) hoac khong co detail nao (OTHER).
+    // Product.productType duoc server set tu day khi tao product, khong cho client tu chon.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false)
+    private ProducType type;
 
     @CreationTimestamp
     private LocalDateTime createAt;

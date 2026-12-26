@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class UpdateOrderItemByAdminRequest {
     private String orderItemId;
-    private String productId;
+    private String variantId;
     private int quantity;
 
 }

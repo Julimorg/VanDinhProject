@@ -5,7 +5,7 @@ import com.example.common.dto.order.response.UpdateOrderItemByAdminResponse;
 import com.example.common.enums.ErrorCode;
 import com.example.persistence.entity.Order;
 import com.example.persistence.entity.OrderItem;
-import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,17 +25,19 @@ public class OrderUtilService {
         }
     }
 
-    public void applyProductSnapshot(OrderItem orderItem, Product product) {
-        orderItem.setProductId(product.getProductId());
-        orderItem.setProductName(product.getProductName());
-        orderItem.setProductCode(product.getProductCode());
-        orderItem.setProductImage(new ArrayList<>(product.getProductImage()));
-//        orderItem.setProductVolume(product.getProductVolume());
-//        orderItem.setProductUnit(product.getProductUnit());
-        orderItem.setProductPrice(product.getProductPrice());
-        orderItem.setDiscount(product.getDiscount());
-//        orderItem.setColorName(product.getColor().getColorName());
-        orderItem.setCategoryName(product.getCategory().getCategoryName());
+    public void applyProductSnapshot(OrderItem orderItem, ProductVariant variant) {
+        orderItem.setProductId(variant.getProduct().getProductId());
+        orderItem.setVariantId(variant.getVariantId());
+        orderItem.setProductName(variant.getProduct().getProductName());
+        orderItem.setProductCode(variant.getSku());
+        orderItem.setProductImage(new ArrayList<>(variant.getProduct().getProductImage()));
+        orderItem.setProductVolume(variant.getPackSpec());
+        orderItem.setProductUnit(variant.getUnit());
+        orderItem.setProductQuantity(variant.getQuantity());
+        orderItem.setProductPrice(variant.getPrice());
+        orderItem.setDiscount(variant.getDiscount());
+        orderItem.setColorName(variant.getVariantLabel());
+        orderItem.setCategoryName(variant.getProduct().getCategory().getCategoryName());
     }
 
     public void recalculateOrderTotals(Order order) {

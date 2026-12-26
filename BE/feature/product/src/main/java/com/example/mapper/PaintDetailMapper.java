@@ -1,6 +1,6 @@
 package com.example.mapper;
 
-import com.example.common.dto.product.request.UpdateProductReq;
+import com.example.common.dto.product.request.UpdateProductVariantReq;
 import com.example.common.dto.product.response.PaintDetailDto;
 import com.example.persistence.entity.PaintDetail;
 import org.mapstruct.*;
@@ -15,10 +15,10 @@ public interface PaintDetailMapper {
     PaintDetailDto toDto(PaintDetail paintDetail);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "productId", ignore = true)
-    @Mapping(target = "product",   ignore = true)
+    @Mapping(target = "variantId", ignore = true)
+    @Mapping(target = "variant",   ignore = true)
     @Mapping(target = "color",     ignore = true)
     @Mapping(target = "extraSpecs", ignore = true)
     void updatePaintDetailEntity(@MappingTarget PaintDetail paintDetail,
-                                 UpdateProductReq request);
+                                 UpdateProductVariantReq request);
 }

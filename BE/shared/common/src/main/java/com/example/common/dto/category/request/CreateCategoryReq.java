@@ -1,5 +1,7 @@
 package com.example.common.dto.category.request;
 
+import com.example.persistence.enumTable.ProducType;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,4 +16,7 @@ public class CreateCategoryReq {
     private String categoryName;
     private String categoryDescription;
     private MultipartFile categoryImage;
+
+    @NotNull(message = "Loại danh mục không được trống")
+    private ProducType type;
 }

@@ -1,5 +1,6 @@
 package com.example.common.dto.category.request;
 
+import com.example.persistence.enumTable.ProducType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,4 +15,5 @@ public class UpdateCategoryReq {
     private String categoryName;
     private String categoryDescription;
     private MultipartFile categoryImage;
+    private ProducType type;
 }

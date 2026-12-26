@@ -32,26 +32,51 @@ public class WishListController {
                 .build();
     }
 
-    @GetMapping("/{userId}/check/{productId}")
+    @GetMapping("/{userId}/check/{variantId}")
     public ApiResponse<Boolean> isWishList(
             @PathVariable String userId,
-            @PathVariable String productId) {
+            @PathVariable String variantId) {
         return ApiResponse.<Boolean>builder()
                 .status_code(HttpStatus.OK.value())
                 .message(HttpStatus.OK.getReasonPhrase())
-                .data(wishListService.isInWishlist(userId, productId))
+                .data(wishListService.isInWishlist(userId, variantId))
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
-    @PostMapping("/{userId}/{productId}")
+    @PostMapping("/{userId}/{variantId}")
     public ApiResponse<AddWishListRes>addWishList(
             @PathVariable String userId,
-            @PathVariable String productId) {
+            @PathVariable String variantId) {
         return ApiResponse.<AddWishListRes>builder()
                 .status_code(HttpStatus.OK.value())
                 .message(HttpStatus.OK.getReasonPhrase())
-                .data(wishListService.addProductToWishList(userId, productId))
+                .data(wishListService.addProductToWishList(userId, variantId))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @DeleteMapping("/{userId}/{variantId}")
+    public ApiResponse<String> removeWishList(
+            @PathVariable String userId,
+            @PathVariable String variantId) {
+        wishListService.removeFromWishlist(userId, variantId);
+        return ApiResponse.<String>builder()
+                .status_code(HttpStatus.OK.value())
+                .message(HttpStatus.OK.getReasonPhrase())
+                .data("Removed from wishlist")
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @PutMapping("/{userId}/{variantId}/toggle")
+    public ApiResponse<String> toggleWishList(
+            @PathVariable String userId,
+            @PathVariable String variantId) {
+        return ApiResponse.<String>builder()
+                .status_code(HttpStatus.OK.value())
+                .message(HttpStatus.OK.getReasonPhrase())
+                .data(wishListService.toggleWishlist(userId, variantId))
                 .timestamp(LocalDateTime.now())
                 .build();
     }

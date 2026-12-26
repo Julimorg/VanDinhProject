@@ -1,17 +1,16 @@
 package com.example.service;
 
 import com.example.common.dto.product.request.CreateProductReq;
-import com.example.common.dto.product.request.UpdateProductReq;
-import com.example.common.dto.product.response.CreateProductRes;
-import com.example.common.dto.product.response.ProductRes;
+import com.example.common.dto.product.request.CreateProductVariantReq;
+import com.example.common.dto.product.request.UpdateProductVariantReq;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.color.ColorInternalService;
 import com.example.mapper.ChemicalDetailMapper;
 import com.example.mapper.PaintDetailMapper;
-import com.example.mapper.ProductMapper;
 import com.example.mapper.ToolDetailMapper;
 import com.example.persistence.entity.*;
+import com.example.persistence.enumTable.ProducType;
 import com.example.repository.ChemicalDetailRepository;
 import com.example.repository.PaintDetailRepository;
 import com.example.repository.ToolDetailRepository;
@@ -21,10 +20,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Tao/cap nhat detail-table (paint/tool/chemical) tuong ung voi mot ProductVariant, dua tren
+ * productType cua Product cha. Moi detail gio gan vao variant (khong con gan vao product nua),
+ * vi mau/dung tich la thuoc tinh rieng cua tung variant.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -40,24 +45,11 @@ public class ProductSelfTypeService {
 
     private final PaintDetailMapper paintDetailMapper;
 
-    private final ProductMapper productMapper;
-
     private final ChemicalDetailMapper  chemicalDetailMapper;
 
     private final ToolDetailMapper toolDetailMapper;
 
     private final ObjectMapper objectMapper;
-
-    public void attachDetailByType(Product product, ProductRes response) {
-        switch (product.getProductType()) {
-            case PAINT -> paintDetailRepository.findById(product.getProductId())
-                    .ifPresent(detail -> response.setPaintDetail(paintDetailMapper.toDto(detail)));
-            case TOOL -> toolDetailRepository.findById(product.getProductId())
-                    .ifPresent(detail -> response.setToolDetail(toolDetailMapper.toDto(detail)));
-            case CHEMICAL -> chemicalDetailRepository.findById(product.getProductId())
-                    .ifPresent(detail -> response.setChemicalDetail(chemicalDetailMapper.toDto(detail)));
-        }
-    }
 
     private Map<String, Object> parseExtraSpecs(String extraSpecsJson) {
         if (extraSpecsJson == null || extraSpecsJson.isBlank()) {
@@ -68,110 +60,126 @@ public class ProductSelfTypeService {
                     new TypeReference<Map<String, Object>>() {});
         } catch (JsonProcessingException e) {
             throw new AppException(ErrorCode.INVALID_EXTRA_SPECS);
-            // hoặc return new HashMap<>() nếu muốn bỏ qua lỗi parse
         }
     }
-    public CreateProductRes createPaintProduct(Product product,
-                                               CreateProductReq req) {
 
-        Color color = colorInternalService.getColorById(req.getColorId());
-
-        //? Validate color thuộc đúng supplier
-        if (!color.getSupplier().getSupplierId()
-                .equals(product.getSupplier().getSupplierId())) {
+    private void requireColorFitsSupplier(Color color, Product product) {
+        if (!color.getSupplier().getSupplierId().equals(product.getSupplier().getSupplierId())) {
             throw new AppException(ErrorCode.COLOR_DOES_NOT_FIT_WITH_SUPPLIER);
         }
-
-        PaintDetail detail = PaintDetail.builder()
-                .product(product)
-                .color(color)
-                .surfaceType(req.getSurfaceType())
-                .volume(req.getVolume())
-                .extraSpecs(parseExtraSpecs(req.getExtraSpecs()))
-                .build();
-
-        paintDetailRepository.save(detail);
-
-        return productMapper.toPaintResponse(product, detail);
     }
 
-    public CreateProductRes createToolProduct(Product product,
-                                                    CreateProductReq req) {
-        ToolDetail detail = ToolDetail.builder()
-                .product(product)
-                .toolType(req.getToolType())
-                .size(req.getToolSize())
-                .extraSpecs(parseExtraSpecs(req.getExtraSpecs()))
-                .build();
-
-        toolDetailRepository.save(detail);
-
-        return productMapper.toToolResponse(product, detail);
-    }
-
-
-    public CreateProductRes createChemicalProduct(Product product,
-                                                        CreateProductReq req) {
-        ChemicalDetail detail = ChemicalDetail.builder()
-                .product(product)
-                .chemicalType(req.getChemicalType())
-                .volume(req.getChemicalVolume())
-                .extraSpecs(parseExtraSpecs(req.getExtraSpecs()))
-                .build();
-
-        chemicalDetailRepository.save(detail);
-
-        return productMapper.toChemicalResponse(product, detail);
-    }
-
-    public void updateDetailByType(Product product, UpdateProductReq req) {
+    /** Tao detail cho variant moi, dua tren productType cua product cha. Dung chung cho ca
+     * CreateProductReq (variant dau tien) lan CreateProductVariantReq (them variant sau nay). */
+    public void attachNewDetailByType(Product product,
+                                      ProductVariant variant,
+                                      String colorId,
+                                      String surfaceType,
+                                      String toolType,
+                                      String toolSize,
+                                      String chemicalType,
+                                      String extraSpecsJson) {
         switch (product.getProductType()) {
             case PAINT -> {
-                PaintDetail detail = paintDetailRepository.findById(product.getProductId())
-                        .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+                if (!StringUtils.hasText(colorId) || !StringUtils.hasText(surfaceType)) {
+                    throw new AppException(ErrorCode.PRODUCT_TYPE_FIELDS_REQUIRED);
+                }
+                Color color = colorInternalService.getColorById(colorId);
+                requireColorFitsSupplier(color, product);
 
-                if (req.getColorId() != null) {
+                PaintDetail detail = PaintDetail.builder()
+                        .variant(variant)
+                        .color(color)
+                        .surfaceType(surfaceType)
+                        .extraSpecs(parseExtraSpecs(extraSpecsJson))
+                        .build();
+                paintDetailRepository.save(detail);
+            }
+            case TOOL -> {
+                if (!StringUtils.hasText(toolType)) {
+                    throw new AppException(ErrorCode.PRODUCT_TYPE_FIELDS_REQUIRED);
+                }
+                ToolDetail detail = ToolDetail.builder()
+                        .variant(variant)
+                        .toolType(toolType)
+                        .size(toolSize)
+                        .extraSpecs(parseExtraSpecs(extraSpecsJson))
+                        .build();
+                toolDetailRepository.save(detail);
+            }
+            case CHEMICAL -> {
+                if (!StringUtils.hasText(chemicalType)) {
+                    throw new AppException(ErrorCode.PRODUCT_TYPE_FIELDS_REQUIRED);
+                }
+                ChemicalDetail detail = ChemicalDetail.builder()
+                        .variant(variant)
+                        .chemicalType(chemicalType)
+                        .extraSpecs(parseExtraSpecs(extraSpecsJson))
+                        .build();
+                chemicalDetailRepository.save(detail);
+            }
+            case OTHER -> {
+                // Khong co detail-table ky thuat cho loai nay (vd do trang tri, heo dat...).
+            }
+        }
+    }
 
-                    Color color = colorInternalService.getColorById(req.getColorId());
+    public void attachNewDetailByType(Product product, ProductVariant variant, CreateProductReq req) {
+        attachNewDetailByType(product, variant, req.getColorId(), req.getSurfaceType(),
+                req.getToolType(), req.getToolSize(), req.getChemicalType(), req.getExtraSpecs());
+    }
 
-                    if (!color.getSupplier().getSupplierId()
-                            .equals(product.getSupplier().getSupplierId())) {
-                        throw new AppException(ErrorCode.COLOR_DOES_NOT_FIT_WITH_SUPPLIER);
-                    }
+    public void attachNewDetailByType(Product product, ProductVariant variant, CreateProductVariantReq req) {
+        attachNewDetailByType(product, variant, req.getColorId(), req.getSurfaceType(),
+                req.getToolType(), req.getToolSize(), req.getChemicalType(), req.getExtraSpecs());
+    }
+
+    public void updateDetailByType(Product product, ProductVariant variant, UpdateProductVariantReq request) {
+        switch (product.getProductType()) {
+            case PAINT -> {
+                PaintDetail detail = paintDetailRepository.findById(variant.getVariantId())
+                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+
+                if (request.getColorId() != null) {
+                    Color color = colorInternalService.getColorById(request.getColorId());
+                    requireColorFitsSupplier(color, product);
                     detail.setColor(color);
                 }
 
-                paintDetailMapper.updatePaintDetailEntity(detail, req);
+                paintDetailMapper.updatePaintDetailEntity(detail, request);
 
-                if (req.getExtraSpecs() != null) {
-                    detail.setExtraSpecs(parseExtraSpecs(req.getExtraSpecs()));
+                if (request.getExtraSpecs() != null) {
+                    detail.setExtraSpecs(parseExtraSpecs(request.getExtraSpecs()));
                 }
 
                 paintDetailRepository.save(detail);
             }
             case TOOL -> {
-                ToolDetail detail = toolDetailRepository.findById(product.getProductId())
-                        .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+                ToolDetail detail = toolDetailRepository.findById(variant.getVariantId())
+                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
 
-                toolDetailMapper.updateToolDetailEntity(detail, req);
+                toolDetailMapper.updateToolDetailEntity(detail, request);
 
-                if (req.getExtraSpecs() != null) {
-                    detail.setExtraSpecs(parseExtraSpecs(req.getExtraSpecs()));
+                if (request.getExtraSpecs() != null) {
+                    detail.setExtraSpecs(parseExtraSpecs(request.getExtraSpecs()));
                 }
 
                 toolDetailRepository.save(detail);
             }
             case CHEMICAL -> {
-                ChemicalDetail detail = chemicalDetailRepository.findById(product.getProductId())
-                        .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+                ChemicalDetail detail = chemicalDetailRepository.findById(variant.getVariantId())
+                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
 
-                chemicalDetailMapper.updateChemicalDetailEntity(detail, req);
+                chemicalDetailMapper.updateChemicalDetailEntity(detail, request);
 
-                if (req.getExtraSpecs() != null) {
-                    detail.setExtraSpecs(parseExtraSpecs(req.getExtraSpecs()));
+                if (request.getExtraSpecs() != null) {
+                    detail.setExtraSpecs(parseExtraSpecs(request.getExtraSpecs()));
                 }
 
                 chemicalDetailRepository.save(detail);
+            }
+            case OTHER -> {
+                // Khong co detail-table ky thuat cho loai nay.
             }
         }
     }

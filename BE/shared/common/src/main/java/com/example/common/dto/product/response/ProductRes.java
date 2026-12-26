@@ -1,12 +1,10 @@
 package com.example.common.dto.product.response;
 import com.example.persistence.enumTable.ProducType;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,15 +17,7 @@ public class ProductRes {
 
     private String        productName;
 
-    private String        productCode;
-
-    private BigDecimal    productPrice;
-
-    private int           productQuantity;
-
-    private int           minStockThreshold;
-
-    private boolean       isLowStock;
+    private String        productDescription;
 
     private ProducType productType;
 
@@ -37,11 +27,7 @@ public class ProductRes {
 
     private String        categoryName;
 
-    private PaintDetailDto    paintDetail;
-
-    private ToolDetailDto     toolDetail;
-
-    private ChemicalDetailDto chemicalDetail;
+    private List<ProductVariantRes> variants;
 
     private LocalDateTime createAt;
 

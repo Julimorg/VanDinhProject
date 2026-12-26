@@ -11,12 +11,8 @@ import java.util.List;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, String>, JpaSpecificationExecutor<Product> {
-    
-    boolean existsByProductName(String productName);
 
-    boolean existsByProductCode(String productCode);
-    
-    List<Product> findByProductQuantityLessThan(int quantity);
+    boolean existsByProductName(String productName);
 
     Product findByProductId(String productId);
 

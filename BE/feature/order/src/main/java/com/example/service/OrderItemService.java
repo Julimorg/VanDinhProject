@@ -6,7 +6,7 @@ import com.example.common.enums.ErrorCode;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.persistence.entity.Order;
 import com.example.persistence.entity.OrderItem;
-import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.repository.OrderItemRepository;
 import com.example.repository.OrderRepository;
 import com.example.util.OrderUtilService;
@@ -34,6 +34,7 @@ public class OrderItemService {
     private final OrderUtilService  orderUtilService;
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_STAFF')")
     public List<UpdateOrderItemByAdminResponse> updateOrderItems(String orderId,
                                                                  UpdateOrderItemRequest request) {
         Order order = orderRepository.findById(orderId)
@@ -47,12 +48,12 @@ public class OrderItemService {
 
             OrderItem orderItem = orderUtilService.resolveOrderItem(order, dto);
 
-            Product product = productInternalService.getProductById(dto.getProductId());
+            ProductVariant variant = productInternalService.getVariantById(dto.getVariantId());
 
-            orderUtilService.applyProductSnapshot(orderItem, product);
+            orderUtilService.applyProductSnapshot(orderItem, variant);
 
             // Tính price theo quantity của request
-            BigDecimal linePrice = product.getProductPrice()
+            BigDecimal linePrice = variant.getPrice()
                     .multiply(BigDecimal.valueOf(dto.getQuantity()));
 
             orderItem.setQuantity(dto.getQuantity());

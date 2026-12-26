@@ -1,8 +1,10 @@
 package com.example.controller;
 import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.dto.product.request.CreateProductReq;
+import com.example.common.dto.product.request.CreateProductVariantReq;
 import com.example.common.dto.product.request.UpdateProductQuantityReq;
 import com.example.common.dto.product.request.UpdateProductReq;
+import com.example.common.dto.product.request.UpdateProductVariantReq;
 import com.example.common.dto.product.response.*;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
@@ -144,13 +146,47 @@ public class ProductController {
                 .build();
     }
 
-    @PatchMapping(value = "update-quantity/{productId}")
-    ApiResponse<UpdateProductQuantityRes> updateProductQuantity(@PathVariable String productId,
+    @PatchMapping(value = "update-quantity/{variantId}")
+    ApiResponse<UpdateProductQuantityRes> updateProductQuantity(@PathVariable String variantId,
                                                                 @RequestBody UpdateProductQuantityReq request){
         return ApiResponse.<UpdateProductQuantityRes>builder()
                 .status_code(SuccessCode.UPDATE_PRODUCT_QUANTITY.getStatusCode().value())
                 .message(SuccessCode.UPDATE_PRODUCT_QUANTITY.getMessage())
-                .data(productService.updateProductQuantity(productId, request))
+                .data(productService.updateProductQuantity(variantId, request))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @PostMapping(value = "/{productId}/variants", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ApiResponse<ProductVariantRes> createProductVariant(@PathVariable String productId,
+                                                        @ModelAttribute CreateProductVariantReq request){
+        return ApiResponse.<ProductVariantRes>builder()
+                .status_code(SuccessCode.CREATE_PRODUCT_VARIANT.getStatusCode().value())
+                .message(SuccessCode.CREATE_PRODUCT_VARIANT.getMessage())
+                .data(productService.createProductVariant(productId, request))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @PatchMapping(value = "/variants/{variantId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ApiResponse<ProductVariantRes> updateProductVariant(@PathVariable String variantId,
+                                                        @ModelAttribute UpdateProductVariantReq request){
+        return ApiResponse.<ProductVariantRes>builder()
+                .status_code(SuccessCode.UPDATE_PRODUCT_VARIANT.getStatusCode().value())
+                .message(SuccessCode.UPDATE_PRODUCT_VARIANT.getMessage())
+                .data(productService.updateProductVariant(variantId, request))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @DeleteMapping("/variants/{variantId}")
+    ApiResponse<String> deleteProductVariant(@PathVariable String variantId){
+        productService.deleteProductVariant(variantId);
+
+        return ApiResponse.<String>builder()
+                .status_code(SuccessCode.DELETE_PRODUCT_VARIANT.getStatusCode().value())
+                .message(SuccessCode.DELETE_PRODUCT_VARIANT.getMessage())
+                .data("Delete product variant successfully")
                 .timestamp(LocalDateTime.now())
                 .build();
     }

@@ -13,7 +13,7 @@ import java.util.Map;
 @Builder
 public class PaintDetailDto {
 
-    private String productId;
+    private String variantId;
 
     private String colorId;
 
@@ -24,8 +24,6 @@ public class PaintDetailDto {
     private String hexCode;
 
     private String surfaceType;
-
-    private String volume;
 
     private Map<String, Object> extraSpecs;
 

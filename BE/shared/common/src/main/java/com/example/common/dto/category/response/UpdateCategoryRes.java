@@ -1,5 +1,6 @@
 package com.example.common.dto.category.response;
 
+import com.example.persistence.enumTable.ProducType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,5 +17,6 @@ public class UpdateCategoryRes {
     private String categoryName;
     private String categoryDescription;
     private String categoryImage;
+    private ProducType type;
     private LocalDateTime updateAt;
 }

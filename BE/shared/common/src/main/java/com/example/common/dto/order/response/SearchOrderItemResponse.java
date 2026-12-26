@@ -17,6 +17,10 @@ public class SearchOrderItemResponse {
 
     private int quantity;
 
+    private String productId;
+
+    private String variantId;
+
     private String productName;
 
     private List<String> productImage;

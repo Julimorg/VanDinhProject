@@ -1,7 +1,10 @@
 package com.example.config;
 
 import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.persistence.enumTable.ProducType;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.apache.poi.util.StringUtil;
 import org.springframework.data.jpa.domain.Specification;
@@ -68,9 +71,11 @@ public class ProductSpecification {
 
             String pattern = "%" + keyword.toLowerCase() + "%";
 
+            Join<Product, ProductVariant> variants = root.join("variants", JoinType.LEFT);
+
             return cb.or(
                     cb.like(cb.lower(root.get("productName")), pattern),
-                    cb.like(cb.lower(root.get("productCode")), pattern)
+                    cb.like(cb.lower(variants.get("sku")), pattern)
             );
         };
     }
@@ -112,19 +117,22 @@ public class ProductSpecification {
     }
 
     /**
-     * Lọc theo khoảng giá — hỗ trợ cả 2 đầu, 1 đầu, hoặc bỏ qua.
+     * Lọc theo khoảng giá - gia nam o ProductVariant, nen join va match neu CO IT NHAT 1 variant
+     * nam trong khoang gia duoc yeu cau (khong phai tat ca cac variant).
      */
     private static Specification<Product> hasPrice(Double minPrice, Double maxPrice) {
         return (root, query, cb) -> {
             if (minPrice == null && maxPrice == null) return cb.conjunction();
 
+            Join<Product, ProductVariant> variants = root.join("variants", JoinType.INNER);
+
             List<Predicate> predicates = new ArrayList<>();
 
             if (minPrice != null)
-                predicates.add(cb.greaterThanOrEqualTo(root.get("productPrice"), minPrice));
+                predicates.add(cb.greaterThanOrEqualTo(variants.get("price"), minPrice));
 
             if (maxPrice != null)
-                predicates.add(cb.lessThanOrEqualTo(root.get("productPrice"), maxPrice));
+                predicates.add(cb.lessThanOrEqualTo(variants.get("price"), maxPrice));
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };

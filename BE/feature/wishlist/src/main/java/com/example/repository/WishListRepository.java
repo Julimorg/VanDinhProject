@@ -13,14 +13,14 @@ public interface WishListRepository extends JpaRepository<WishList, String> {
 
     Page<WishList> findByUserId(String userId, Pageable pageable);
 
-    Optional<WishList> findByUserIdAndProductProductId(String userId, String productId);
+    Optional<WishList> findByUserIdAndVariantVariantId(String userId, String variantId);
 
-    boolean existsByUserIdAndProductProductId(String userId, String productId);
+    boolean existsByUserIdAndVariantVariantId(String userId, String variantId);
 
-    void deleteByUserIdAndProductProductId(String userId, String productId);
+    void deleteByUserIdAndVariantVariantId(String userId, String variantId);
 
-    @Query("SELECT COUNT(w) FROM WishList w WHERE w.product.productId = :productId")
-    long countByProductId(@Param("productId") String productId);
+    @Query("SELECT COUNT(w) FROM WishList w WHERE w.variant.variantId = :variantId")
+    long countByVariantId(@Param("variantId") String variantId);
 
 
 }

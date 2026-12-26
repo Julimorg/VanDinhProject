@@ -6,8 +6,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -20,14 +18,6 @@ public class CreateProductRes {
 
     private String        productName;
 
-    private String        productCode;
-
-    private BigDecimal    productPrice;
-
-    private int           productQuantity;
-
-    private boolean       isLowStock;
-
     private ProducType productType;
 
     private List<String>  productImage;
@@ -36,9 +26,5 @@ public class CreateProductRes {
 
     private String        categoryName;
 
-    private PaintDetailDto    paintDetail;
-
-    private ToolDetailDto     toolDetail;
-
-    private ChemicalDetailDto chemicalDetail;
+    private ProductVariantRes variant;
 }

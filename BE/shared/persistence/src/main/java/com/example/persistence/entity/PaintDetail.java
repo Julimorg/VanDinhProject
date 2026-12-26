@@ -17,25 +17,23 @@ import java.util.Map;
 @Entity
 @Table(name = "paint_detail", indexes = {
         @Index(name = "idx_surface_type", columnList = "surface_type"),
-        @Index(name = "idx_column_list", columnList = "volume"),
         @Index(name = "idx_paint_color_id", columnList = "color_id")
 })
 public class PaintDetail {
 
     @Id
-    private String productId;
+    private String variantId;
 
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId
-    @JoinColumn(name = "product_id")
-    private Product product;
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
 
     @Column(name = "surface_type")
     private String surfaceType;
 
-    @Column(name = "volume")
-    private String volume;
-
+    // Mau co dinh/da dat ten (vd Bach Tuyet, Mau Exel) - khong dung cho mau tint-base
+    // (Base A/B/C/D) vi do la ma pha mau, duoc luu o ProductVariant.variantLabel.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "color_id")
     private Color color;

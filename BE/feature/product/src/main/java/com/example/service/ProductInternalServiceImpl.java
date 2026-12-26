@@ -6,12 +6,15 @@ import com.example.common.dto.search.ProductIndexData;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.mapper.ProductMapper;
 import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.repository.ProductRepository;
+import com.example.repository.ProductVariantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Slf4j
@@ -20,6 +23,8 @@ import java.util.List;
 public class ProductInternalServiceImpl implements ProductInternalService {
 
     private final ProductRepository productRepository;
+
+    private final ProductVariantRepository productVariantRepository;
 
     private final ProductMapper productMapper;
 
@@ -67,11 +72,16 @@ public class ProductInternalServiceImpl implements ProductInternalService {
                     String image = (p.getProductImage() != null && !p.getProductImage().isEmpty())
                             ? p.getProductImage().getFirst()
                             : "https://placehold.net/default.png";
+                    BigDecimal price = p.getVariants() == null ? null : p.getVariants().stream()
+                            .map(ProductVariant::getPrice)
+                            .filter(java.util.Objects::nonNull)
+                            .min(BigDecimal::compareTo)
+                            .orElse(null);
                     return ProductIndexData.builder()
                             .id(p.getProductId())
                             .name(p.getProductName())
                             .image(image)
-                            .price(p.getProductPrice())
+                            .price(price)
                             .build();
                 })
                 .toList();
@@ -85,5 +95,16 @@ public class ProductInternalServiceImpl implements ProductInternalService {
     @Override
     public boolean existsBySupplierId(String supplierId) {
         return productRepository.existsBySupplierSupplierId(supplierId);
+    }
+
+    @Override
+    public ProductVariant getVariantById(String variantId) {
+        return productVariantRepository.findById(variantId)
+                .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+    }
+
+    @Override
+    public void saveVariantData(ProductVariant variant) {
+        productVariantRepository.save(variant);
     }
 }

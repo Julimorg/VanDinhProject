@@ -19,6 +19,8 @@ public class CreateOrderItemRes {
 
     private String productId;
 
+    private String variantId;
+
     private String productName;
 
     private List<String> productImage;

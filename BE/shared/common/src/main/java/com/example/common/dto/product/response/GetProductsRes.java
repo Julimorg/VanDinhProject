@@ -1,14 +1,12 @@
 package com.example.common.dto.product.response;
 
 import com.example.persistence.enumTable.ProducType;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -20,14 +18,6 @@ public class GetProductsRes {
 
     private String        productName;
 
-    private String        productCode;
-
-    private BigDecimal    productPrice;
-
-    private int           productQuantity;
-
-    private boolean       isLowStock;
-
     private ProducType    productType;
 
     private List<String>  productImage;
@@ -35,6 +25,15 @@ public class GetProductsRes {
     private String        supplierName;
 
     private String        categoryName;
+
+    // Tom tat gia/ton kho qua tat ca cac variant - danh cho man hinh list, khong chi tiet tung variant.
+    private int            variantCount;
+
+    private BigDecimal    minPrice;
+
+    private BigDecimal    maxPrice;
+
+    private int            totalQuantity;
 
     private String createAt;
 

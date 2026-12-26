@@ -19,16 +19,17 @@ import java.util.Map;
 public class ToolDetail {
 
     @Id
-    private String productId;
+    private String variantId;
 
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId
-    @JoinColumn(name = "product_id")
-    private Product product;
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
 
     @Column(name = "tool_type")
     private String toolType;
 
+    // Kich thuoc dung cu (vd "So 3" co ve) - khac voi quy cach dong goi (ProductVariant.packSpec).
     @Column(name = "size")
     private String size;
 

@@ -17,6 +17,7 @@ import java.util.List;
 public class GetWishList {
     private String wishListId;
     private String productId;
+    private String variantId;
     private String productName;
     private String productDescription;
 
@@ -24,11 +25,11 @@ public class GetWishList {
     private double discount;
 
     private List<String> productImage;
-    private String productVolume;
-    private String productUnit;
+    private String variantLabel;
+    private String packSpec;
+    private String unit;
 
     private int productQuantity;
-    private int totalCount;
 
     private LocalDateTime createAt;
 }

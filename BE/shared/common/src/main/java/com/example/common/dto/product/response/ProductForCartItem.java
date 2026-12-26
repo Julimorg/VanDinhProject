@@ -15,15 +15,17 @@ import java.util.List;
 @Builder
 public class ProductForCartItem {
     private String productId;
+    private String variantId;
     private String productName;
     private List<String> productImage;
-    private String productVolume;
-    private String productUnit;
-    private String productCode;
+    private String variantLabel;
+    private String packSpec;
+    private String unit;
+    private String sku;
+    // Luu y: day la so luong trong gio hang (cart quantity), khong phai ton kho cua variant.
     private int productQuantity;
     private double discount;
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private BigDecimal productPrice;
-    private String colorName;
     private String categoryName;
 }

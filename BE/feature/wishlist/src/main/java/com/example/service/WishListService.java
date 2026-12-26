@@ -6,7 +6,7 @@ import com.example.common.exception.AppException;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.user.UserInternalService;
 import com.example.mapper.WishListMapper;
-import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.persistence.entity.User;
 import com.example.persistence.entity.WishList;
 import com.example.repository.WishListRepository;
@@ -36,26 +36,26 @@ public class WishListService {
 
     private final UtilSecurityClass utilSecurityClass;
 
-    public boolean isInWishlist(String userId, String productId) {
+    public boolean isInWishlist(String userId, String variantId) {
         utilSecurityClass.requireOwner(userId);
-        return wishListRepository.existsByUserIdAndProductProductId(userId, productId);
+        return wishListRepository.existsByUserIdAndVariantVariantId(userId, variantId);
     }
 
-    public AddWishListRes addProductToWishList(String userId, String productId) {
+    public AddWishListRes addProductToWishList(String userId, String variantId) {
 
         utilSecurityClass.requireOwner(userId);
 
-        if ( wishListRepository.existsByUserIdAndProductProductId(userId, productId) ) {
+        if ( wishListRepository.existsByUserIdAndVariantVariantId(userId, variantId) ) {
             throw new AppException(ErrorCode.PRODUCT_EXISTED_IN_WISHLIST);
         }
 
         User user = userInternalService.getUserById(userId);
 
-        Product product = productInternalService.getProductById(productId);
+        ProductVariant variant = productInternalService.getVariantById(variantId);
 
         WishList wishList = WishList.builder()
                 .user(user)
-                .product(product)
+                .variant(variant)
                 .createAt(LocalDateTime.now())
                 .build();
 
@@ -65,23 +65,23 @@ public class WishListService {
     }
 
     @Transactional
-    public void removeFromWishlist(String userId, String productId) {
+    public void removeFromWishlist(String userId, String variantId) {
         utilSecurityClass.requireOwner(userId);
-        if (!wishListRepository.existsByUserIdAndProductProductId(userId, productId)) {
+        if (!wishListRepository.existsByUserIdAndVariantVariantId(userId, variantId)) {
             throw new AppException(ErrorCode.PRODUCT_NONE_EXISTED_IN_WISHLIST);
         }
-        wishListRepository.deleteByUserIdAndProductProductId(userId, productId);
+        wishListRepository.deleteByUserIdAndVariantVariantId(userId, variantId);
     }
 
 
     @Transactional
-    public String toggleWishlist(String userId, String productId) {
+    public String toggleWishlist(String userId, String variantId) {
         utilSecurityClass.requireOwner(userId);
-        if (wishListRepository.existsByUserIdAndProductProductId(userId, productId)) {
-            wishListRepository.deleteByUserIdAndProductProductId(userId, productId);
+        if (wishListRepository.existsByUserIdAndVariantVariantId(userId, variantId)) {
+            wishListRepository.deleteByUserIdAndVariantVariantId(userId, variantId);
             return "Đã xóa khỏi wishlist";
         } else {
-            addProductToWishList(userId, productId);
+            addProductToWishList(userId, variantId);
             return "Đã thêm vào wishlist";
         }
     }

@@ -70,6 +70,16 @@ public enum ErrorCode {
         "Product Quantity Can Not Be Negative!",
         HttpStatus.BAD_REQUEST
     ),
+    VARIANT_NOT_FOUND("Product Variant Not Found", HttpStatus.NOT_FOUND),
+    VARIANT_SKU_DUPLICATED("Variant SKU Duplicated!", HttpStatus.BAD_REQUEST),
+    CATEGORY_TYPE_MISMATCH(
+        "New category does not match this product's current type!",
+        HttpStatus.BAD_REQUEST
+    ),
+    PRODUCT_TYPE_FIELDS_REQUIRED(
+        "Missing required fields for this product's type (paint/tool/chemical)!",
+        HttpStatus.BAD_REQUEST
+    ),
     // ======================= SUPPLIER =======================
     SUPPLIER_NOT_EXISTED("Supplier Not Existed", HttpStatus.BAD_REQUEST),
     SUPPLIER_NOT_FOUND("Supplier Not Found", HttpStatus.NOT_FOUND),

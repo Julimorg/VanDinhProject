@@ -17,11 +17,11 @@ import java.util.Set;
 @Table(
         name = "WishList",
         uniqueConstraints = @UniqueConstraint(
-                columnNames = {"user_id", "product_id"}
+                columnNames = {"user_id", "variant_id"}
         ),
         indexes = {
                 @Index(name = "idx_wishlist_user",    columnList = "user_id"),
-                @Index(name = "idx_wishlist_product", columnList = "product_id")
+                @Index(name = "idx_wishlist_variant", columnList = "variant_id")
         }
 )
 public class WishList {
@@ -41,7 +41,7 @@ public class WishList {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
+    @JoinColumn(name = "variant_id", nullable = false)
+    private ProductVariant variant;
 
 }

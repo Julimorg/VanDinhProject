@@ -11,7 +11,7 @@ import com.example.common.interfaces.user.UserInternalService;
 import com.example.mapper.CartMapper;
 import com.example.persistence.entity.Cart;
 import com.example.persistence.entity.CartItem;
-import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.persistence.entity.User;
 import com.example.repository.CartItemRepository;
 import com.example.repository.CartRepository;
@@ -52,8 +52,8 @@ public class CartService {
         return cartMapper.toGetCartRes(cart);
     }
 
-    private void validateQuantity(int quantity, Product product) {
-        if (quantity < 0 || quantity > product.getProductQuantity()) {
+    private void validateQuantity(int quantity, ProductVariant variant) {
+        if (quantity < 0 || quantity > variant.getQuantity()) {
             throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         }
     }
@@ -71,7 +71,7 @@ public class CartService {
         );
         cart.setTotalPrice(
                 cart.getCartItems().stream()
-                        .map(item -> item.getProduct().getProductPrice()
+                        .map(item -> item.getVariant().getPrice()
                                 .multiply(BigDecimal.valueOf(item.getQuantity())))
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
         );
@@ -106,29 +106,29 @@ public class CartService {
 
         Cart cart = findOrCreateCart(userId);
 
-        Product product = productInternalService
-                .getProductById(request.getProductId());
+        ProductVariant variant = productInternalService
+                .getVariantById(request.getVariantId());
 
-        validateQuantity(request.getQuantity(), product);
+        validateQuantity(request.getQuantity(), variant);
 
         Optional<CartItem> existingItem = cart
                 .getCartItems()
                 .stream()
-                .filter(ci -> ci.getProduct()
-                        .getProductId()
-                        .equals(request.getProductId()))
+                .filter(ci -> ci.getVariant()
+                        .getVariantId()
+                        .equals(request.getVariantId()))
                 .findFirst();
 
         if (existingItem.isPresent()) {
             CartItem cartItem = existingItem.get();
 
-            validateQuantity(cartItem.getQuantity() + request.getQuantity(), product);
+            validateQuantity(cartItem.getQuantity() + request.getQuantity(), variant);
             cartItem.setQuantity(cartItem.getQuantity() + request.getQuantity());
             cartItem.setUpdateAt(LocalDateTime.now());
         } else {
             CartItem newItem = CartItem.builder()
                     .cart(cart)
-                    .product(product)
+                    .variant(variant)
                     .quantity(request.getQuantity())
                     .createAt(LocalDateTime.now())
                     .updateAt(LocalDateTime.now())
@@ -151,7 +151,7 @@ public class CartService {
 
         requireCartItemOwner(cartItem);
 
-        validateQuantity(request.getQuantity(), cartItem.getProduct());
+        validateQuantity(request.getQuantity(), cartItem.getVariant());
 
         cartItem.setQuantity(request.getQuantity());
         cartItem.setUpdateAt(LocalDateTime.now());

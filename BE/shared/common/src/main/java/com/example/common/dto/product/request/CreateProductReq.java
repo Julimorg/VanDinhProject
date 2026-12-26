@@ -1,7 +1,5 @@
 package com.example.common.dto.product.request;
 
-import com.example.common.annotationCustome.ValidProductTypeFields;
-import com.example.persistence.enumTable.ProducType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -13,32 +11,25 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
+/**
+ * Tao 1 Product (product line) kem theo 1 ProductVariant dau tien.
+ * productType KHONG con la field client tu chon - server derive tu category.getType()
+ * (xem ProductHelpClassService.checkSupplierCategoryAndSetThemIntoProduct), tranh bug
+ * productType lech voi detail-table that su cua product.
+ * Can them variant khac cho cung product nay (vd them Base B, them quy cach 18L) thi dung
+ * CreateProductVariantReq qua endpoint rieng.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@ValidProductTypeFields
 @Builder
 public class CreateProductReq {
 
     @NotBlank(message = "Tên sản phẩm không được trống")
     private String productName;
 
-    @NotBlank(message = "Mã sản phẩm không được trống")
-    private String productCode;
-
-    @NotNull(message = "Giá không được để trống")
-    @DecimalMin(value = "0.0", inclusive = false, message = "Giá phải lớn hơn 0")
-    private BigDecimal productPrice;
-
-    @Min(value = 0, message = "Số lượng không được âm")
-    private int productQuantity;
-
-    @NotNull(message = "Loại sản phẩm không được trống")
-    private ProducType productType;
+    private String productDescription;
 
     @NotBlank(message = "Nhà cung cấp không được trống")
     private String supplierId;
@@ -46,16 +37,30 @@ public class CreateProductReq {
     @NotBlank(message = "Thành phần không được trống")
     private String categoryId;
 
-    private String productDescription;
+    private MultipartFile[] productImage;
+
+    // ── Variant đầu tiên ──────
+    @NotBlank(message = "Mã sản phẩm (SKU) không được trống")
+    private String sku;
+
+    @NotNull(message = "Giá không được để trống")
+    @DecimalMin(value = "0.0", inclusive = false, message = "Giá phải lớn hơn 0")
+    private BigDecimal price;
+
+    @Min(value = 0, message = "Số lượng không được âm")
+    private int quantity;
 
     private double discount;
 
-    private MultipartFile[] productImage;
+    private String variantLabel;
+
+    private String packSpec;
+
+    private String unit;
 
     // ── Paint fields ──────
     private String colorId;
     private String surfaceType;
-    private String volume;
 
     // ── Tool fields────────
     private String toolType;
@@ -63,7 +68,6 @@ public class CreateProductReq {
 
     // ── Chemical fields
     private String chemicalType;
-    private String chemicalVolume;
 
     // ── Extra specs  ───────────
     private String extraSpecs;

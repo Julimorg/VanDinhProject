@@ -17,13 +17,15 @@ import java.util.List;
 public class AddWishListRes {
     private String wishListId;
     private String productId;
+    private String variantId;
     private String productName;
     private String productDescription;
     private BigDecimal productPrice;
     private double discount;
     private List<String> productImage;
-    private String productVolume;
-    private String productUnit;
+    private String variantLabel;
+    private String packSpec;
+    private String unit;
     private int productQuantity;
     private LocalDateTime createAt;
 }

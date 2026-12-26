@@ -1,21 +1,21 @@
 package com.example.persistence.entity;
 
 import com.example.persistence.enumTable.ProducType;
-import com.example.persistence.enumTable.ProductStatusType;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
+/**
+ * Product = 1 dong san pham ("Product line"), vd "NP WEATHERGUARD SIEU BONG".
+ * Gia/ton kho/SKU/trang thai khong con nam o day nua - moi dong san pham co the co
+ * nhieu ProductVariant (vd khac Base mau, khac quy cach dong goi), moi variant moi
+ * la don vi ban/ton kho thuc su. Xem ProductVariant.
+ */
 @Getter
 @Setter
 @Builder
@@ -33,13 +33,8 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String productId;
 
-    // Optimistic locking: chan race condition khi nhieu request cung tru/cong productQuantity
-    // dong thoi (v.d. 2 order duyet cung 1 luc cho cung 1 product) -> tranh ban vuot ton kho.
     @Version
     private Long version;
-
-    @Column(name = "product_code", nullable = false)
-    private String productCode;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
@@ -50,21 +45,10 @@ public class Product {
     @ElementCollection
     private List<String> productImage = new ArrayList<>();
 
-    @Column(name = "product_quantity", nullable = false)
-    private int productQuantity;
-
-    @Column(name = "discount")
-    private double discount;
-
-    @Column(name = "product_price", nullable = false)
-    private BigDecimal productPrice;
-
+    // Luon duoc server derive tu category.getType() khi tao product (xem ProductHelpClassService) -
+    // khong cho client tu set/doi truc tiep de tranh lech voi detail-table that su cua product.
     @Enumerated(EnumType.STRING)
-    @Column(name = "product_status_type")
-    private ProductStatusType productStatusType;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "product_type")
+    @Column(name = "product_type", nullable = false)
     private ProducType productType;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -75,14 +59,9 @@ public class Product {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    @OneToOne(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    private PaintDetail paintDetail;
-
-    @OneToOne(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    private ToolDetail toolDetail;
-
-    @OneToOne(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    private ChemicalDetail chemicalDetail;
+    @Builder.Default
+    @OneToMany(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductVariant> variants = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "create_at", nullable = false)
@@ -91,8 +70,5 @@ public class Product {
     @UpdateTimestamp
     @Column(name = "update_at", nullable = false)
     private LocalDateTime updateAt;
-
-    @Column(name = "last_notified", nullable = false)
-    private LocalDateTime lastNotified;
 
 }

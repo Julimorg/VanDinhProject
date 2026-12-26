@@ -27,6 +27,11 @@ public class OrderItem {
     @Column
     private String productId;
 
+    // Snapshot id cua ProductVariant duoc chon tai thoi diem dat hang (vd Base A, quy cach 5L).
+    // Khong phai FK - OrderItem la snapshot, khong tham chieu song dong toi ProductVariant.
+    @Column
+    private String variantId;
+
     @Column
     private String productName;
 

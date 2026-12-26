@@ -127,8 +127,8 @@ public class OrderService {
         }
 
         for (CartItem cartItem : cart.getCartItems()) {
-            if (cartItem.getQuantity() > cartItem.getProduct().getProductQuantity()) {
-                throw new RuntimeException(ErrorCode.PRODUCT_OUT_OF_STOCK + cartItem.getProduct().getProductName());
+            if (cartItem.getQuantity() > cartItem.getVariant().getQuantity()) {
+                throw new RuntimeException(ErrorCode.PRODUCT_OUT_OF_STOCK + cartItem.getVariant().getProduct().getProductName());
             }
         }
 
@@ -145,22 +145,23 @@ public class OrderService {
 
         List<OrderItem> orderItems = cart.getCartItems().stream()
                 .map(cartItem -> {
-                    Product p = cartItem.getProduct();
+                    ProductVariant v = cartItem.getVariant();
                     return OrderItem.builder()
                             .order(order)
-                            .productId(p.getProductId())
-                            .productName(p.getProductName())
-                            .productCode(p.getProductCode())
-                            .productImage(new ArrayList<>(p.getProductImage()))
-//                            .productVolume(p.getProductVolume())
-//                            .productUnit(p.getProductUnit())
-                            .productQuantity(p.getProductQuantity())
-                            .productPrice(p.getProductPrice())
-                            .discount(p.getDiscount())
-//                            .colorName(p.getColor().getColorName())
-                            .categoryName(p.getCategory().getCategoryName())
+                            .productId(v.getProduct().getProductId())
+                            .variantId(v.getVariantId())
+                            .productName(v.getProduct().getProductName())
+                            .productCode(v.getSku())
+                            .productImage(new ArrayList<>(v.getProduct().getProductImage()))
+                            .productVolume(v.getPackSpec())
+                            .productUnit(v.getUnit())
+                            .productQuantity(v.getQuantity())
+                            .productPrice(v.getPrice())
+                            .discount(v.getDiscount())
+                            .colorName(v.getVariantLabel())
+                            .categoryName(v.getProduct().getCategory().getCategoryName())
                             .quantity(cartItem.getQuantity())
-                            .price(p.getProductPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())))
+                            .price(v.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())))
                             .createAt(LocalDateTime.now())
                             .build();
                 })
@@ -324,18 +325,22 @@ public class OrderService {
 
         for (OrderItem item : order.getOrderItems()) {
 
-            Product product = productInternalService
-                    .getProductById(item
-                            .getProductId());
+            if (item.getVariantId() == null) {
+                // Don hang cu truoc khi co ProductVariant - khong the tru kho chinh xac, bo qua.
+                continue;
+            }
 
-            int newQty = product.getProductQuantity() - item.getQuantity();
+            ProductVariant variant = productInternalService
+                    .getVariantById(item.getVariantId());
+
+            int newQty = variant.getQuantity() - item.getQuantity();
 
             if (newQty < 0) {
                 throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
             }
-            product.setProductQuantity(newQty);
+            variant.setQuantity(newQty);
 
-            productInternalService.saveProductData(product);
+            productInternalService.saveVariantData(variant);
         }
 
         clearCart(customer.getCart());
@@ -434,28 +439,29 @@ public class OrderService {
 
         for (GetProductQuantityRequest itemReq : request.getOrderItems()) {
 
-            Product product = productInternalService.getProductById(itemReq.getProductId());
+            ProductVariant variant = productInternalService.getVariantById(itemReq.getVariantId());
 
-            if (itemReq.getQuantity() > product.getProductQuantity()) {
+            if (itemReq.getQuantity() > variant.getQuantity()) {
                 throw new RuntimeException(ErrorCode.INSUFFICIENT_STOCK.getMessage()
-                        + product.getProductName());
+                        + variant.getProduct().getProductName());
             }
 
-            BigDecimal itemPrice = product.getProductPrice()
+            BigDecimal itemPrice = variant.getPrice()
                     .multiply(BigDecimal.valueOf(itemReq.getQuantity()));
 
             OrderItem orderItem = OrderItem.builder()
                     .order(order)
-                    .productId(product.getProductId())
-                    .productName(product.getProductName())
-                    .productCode(product.getProductCode())
-                    .productImage(new ArrayList<>(product.getProductImage()))
-//                    .productVolume(product.getProductVolume())
-//                    .productUnit(product.getProductUnit())
-                    .productPrice(product.getProductPrice())
-                    .discount(product.getDiscount())
-//                    .colorName(product.getColor().getColorName())
-                    .categoryName(product.getCategory().getCategoryName())
+                    .productId(variant.getProduct().getProductId())
+                    .variantId(variant.getVariantId())
+                    .productName(variant.getProduct().getProductName())
+                    .productCode(variant.getSku())
+                    .productImage(new ArrayList<>(variant.getProduct().getProductImage()))
+                    .productVolume(variant.getPackSpec())
+                    .productUnit(variant.getUnit())
+                    .productPrice(variant.getPrice())
+                    .discount(variant.getDiscount())
+                    .colorName(variant.getVariantLabel())
+                    .categoryName(variant.getProduct().getCategory().getCategoryName())
                     .quantity(itemReq.getQuantity())
                     .price(itemPrice)
                     .createAt(LocalDateTime.now())

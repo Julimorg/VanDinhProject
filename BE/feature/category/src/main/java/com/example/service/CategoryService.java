@@ -108,6 +108,13 @@ public class CategoryService implements CategoryPublicService {
                 .findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
 
+        // Doi type cua 1 category dang co product se lam productType cua cac product do lech
+        // voi detail-table that su cua chung - tu choi, giong nhu quy tac doi category cho product.
+        if (request.getType() != null && request.getType() != category.getType()
+                && productInternalService.existsByCategoryId(id)) {
+            throw new AppException(ErrorCode.CATEGORY_HAS_PRODUCTS);
+        }
+
         category.setCategoryImage(fileUploadService
                 .uploadImageIfPresent(
                         request.getCategoryImage(),

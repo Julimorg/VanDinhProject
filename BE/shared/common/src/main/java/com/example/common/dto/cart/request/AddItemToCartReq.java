@@ -12,7 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class AddItemToCartReq {
-    private String productId;
+    private String variantId;
     private int quantity;
 }
 

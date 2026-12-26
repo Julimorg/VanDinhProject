@@ -60,6 +60,9 @@ public enum SuccessCode {
         HttpStatus.OK
     ),
     DELETE_PRODUCT("Delete Product Successfully!", HttpStatus.OK),
+    CREATE_PRODUCT_VARIANT("Create Product Variant Successfully!", HttpStatus.OK),
+    UPDATE_PRODUCT_VARIANT("Update Product Variant Successfully!", HttpStatus.OK),
+    DELETE_PRODUCT_VARIANT("Delete Product Variant Successfully!", HttpStatus.OK),
 
     // ======================= PRODUCT =======================
     GET_CART("Successfully!", HttpStatus.OK),

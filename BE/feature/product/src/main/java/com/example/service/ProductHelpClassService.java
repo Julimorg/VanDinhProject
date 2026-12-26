@@ -1,6 +1,8 @@
 package com.example.service;
 
 import com.example.common.dto.product.request.UpdateProductReq;
+import com.example.common.enums.ErrorCode;
+import com.example.common.exception.AppException;
 import com.example.common.interfaces.category.CategoryInternalService;
 import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.FileUploadService;
@@ -45,26 +47,44 @@ public class ProductHelpClassService {
         return urls;
     }
 
-
+    /** Dung khi TAO product moi: productType luon duoc server derive tu category.getType(),
+     * khong cho client tu chon - tranh bug productType lech voi detail-table that su. */
     public void checkSupplierCategoryAndSetThemIntoProduct(Product product,
                                                            String supplierId,
                                                            String categoryId){
 
         if (supplierId != null){
-
             Supplier supplier = supplierInternalService.getSupplierById(supplierId);
-
             product.setSupplier(supplier);
         }
 
-        if( categoryId != null){
-
+        if (categoryId != null){
             Category category = categoryInternalService.getCategory(categoryId);
-
             product.setCategory(category);
+            product.setProductType(category.getType());
+        }
+    }
 
+    /** Dung khi UPDATE product: cho phep doi supplier tu do, nhung tu choi doi category sang
+     * mot category co type khac productType hien tai cua product (tranh lam lech detail-table
+     * dang gan voi cac variant hien co). Muon doi hang hoan toan sang loai khac thi phai tao
+     * product moi. */
+    public void checkSupplierCategoryAndSetThemIntoProductForUpdate(Product product,
+                                                                     String supplierId,
+                                                                     String categoryId){
+
+        if (supplierId != null){
+            Supplier supplier = supplierInternalService.getSupplierById(supplierId);
+            product.setSupplier(supplier);
         }
 
+        if (categoryId != null){
+            Category category = categoryInternalService.getCategory(categoryId);
+            if (category.getType() != product.getProductType()) {
+                throw new AppException(ErrorCode.CATEGORY_TYPE_MISMATCH);
+            }
+            product.setCategory(category);
+        }
     }
 
 }

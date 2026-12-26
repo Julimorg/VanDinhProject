@@ -19,7 +19,7 @@ import java.util.List;
 @Entity
 @Table(name = "CartItem", indexes = {
         @Index(name = "idx_cartitem_cart",    columnList = "cart_id"),
-        @Index(name = "idx_cartitem_product", columnList = "product_id")
+        @Index(name = "idx_cartitem_variant", columnList = "variant_id")
 })
 public class CartItem {
     @Id
@@ -38,6 +38,6 @@ public class CartItem {
     private Cart cart;
 
     @ManyToOne
-    @JoinColumn(name = "product_id")
-    private Product product;
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
 }
