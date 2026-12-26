@@ -1,22 +1,27 @@
+import { ProducType } from './ProducType';
+import { IProductVariantRes } from './IProductVariant';
 
-export type ProductType = 'PAINT' | 'TOOL' | 'CHEMICAL';
-
+// Tao 1 Product (product line) kem theo 1 ProductVariant dau tien.
+// productType KHONG con la field client tu chon - server tu suy ra tu category.getType().
 export type ICreateProductRequest = {
   productName: string;
-  productDescription: string;
-  productImage: File[];
-  productCode: string;
-  productQuantity: number;
-  discount?: number;
-  productPrice: number;
-  productType: ProductType;
+  productDescription?: string;
+  productImage?: File[];
   supplierId: string;
   categoryId: string;
+
+  // Variant dau tien
+  sku: string;
+  price: number;
+  quantity: number;
+  discount?: number;
+  variantLabel?: string;
+  packSpec?: string;
+  unit?: string;
 
   // Paint fields
   colorId?: string;
   surfaceType?: string;
-  volume?: string;
 
   // Tool fields
   toolType?: string;
@@ -24,7 +29,6 @@ export type ICreateProductRequest = {
 
   // Chemical fields
   chemicalType?: string;
-  chemicalVolume?: string;
 
   // Extra
   extraSpecs?: string;
@@ -33,32 +37,9 @@ export type ICreateProductRequest = {
 export type ICreateProductResponse = {
   productId: string;
   productName: string;
-  productDescription: string;
-  productImage: File[];
-  productCode: string;
-  productQuantity: number;
-  discount?: number;
-  productPrice: number;
-  productType: ProductType;
-  supplierId: string;
-  categoryId: string;
-
-  // Paint fields
-  colorId?: string;
-  surfaceType?: string;
-  volume?: string;
-
-  // Tool fields
-  toolType?: string;
-  toolSize?: string;
-
-  // Chemical fields
-  chemicalType?: string;
-  chemicalVolume?: string;
-
-  // Extra
-  extraSpecs?: string;
-
-  createAt: string;
-  updateAt: string;
+  productType: ProducType;
+  productImage: string[];
+  supplierName: string;
+  categoryName: string;
+  variant: IProductVariantRes;
 };

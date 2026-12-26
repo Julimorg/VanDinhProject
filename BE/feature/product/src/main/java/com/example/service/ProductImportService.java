@@ -3,9 +3,17 @@ package com.example.service;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.product.request.CreateProductReq;
 import com.example.common.dto.product.request.ProductExcelRow;
+import com.example.common.interfaces.category.CategoryInternalService;
+import com.example.common.interfaces.color.ColorInternalService;
 import com.example.common.interfaces.importExcel.ImportableExcel;
+import com.example.common.interfaces.supplier.SupplierInternalService;
+import com.example.persistence.entity.Category;
+import com.example.persistence.entity.Color;
+import com.example.persistence.entity.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -17,9 +25,37 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
+    private static final List<String> COMMON_UNITS = List.of(
+            "Lít", "Kg", "Cái", "Thùng", "Hộp", "Cây", "Bộ", "Tuýp", "Thanh", "Bao", "Cuộn"
+    );
+
     private final ProductService productService;
+    private final CategoryInternalService categoryInternalService;
+    private final SupplierInternalService supplierInternalService;
+    private final ColorInternalService colorInternalService;
+
     @Override
     public List<ImportColumnReq> getColumns() {
+        List<String> categoryLabels = categoryInternalService.getAllCategories().stream()
+                .map(Category::getCategoryName)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .sorted()
+                .toList();
+
+        List<String> supplierLabels = supplierInternalService.getAllSuppliers().stream()
+                .map(Supplier::getSupplierName)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .sorted()
+                .toList();
+
+        List<String> colorLabels = colorInternalService.getAllColors().stream()
+                .map(this::colorLabel)
+                .distinct()
+                .sorted()
+                .toList();
+
         return List.of(
                 ImportColumnReq.builder().field("productName").header("Tên sản phẩm").required(true)
                         .note("Tên hiển thị của sản phẩm (product line)").sample("Sơn nước ngoại thất cao cấp").build(),
@@ -29,11 +65,15 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                         .note("Đơn vị VNĐ, phải lớn hơn 0").sample("150000").build(),
                 ImportColumnReq.builder().field("quantity").header("Số lượng").required(true)
                         .note("Số nguyên, từ 1 đến 10.000.000").sample("100").build(),
-                ImportColumnReq.builder().field("supplierId").header("Mã nhà cung cấp").required(true)
-                        .note("Lấy mã tại màn hình Quản lý nhà cung cấp").sample("supplier-id-here").build(),
-                ImportColumnReq.builder().field("categoryId").header("Mã danh mục").required(true)
-                        .note("Loại sản phẩm (PAINT/TOOL/CHEMICAL/OTHER) được suy ra từ danh mục này")
-                        .sample("category-id-here").build(),
+                ImportColumnReq.builder().field("supplierName").header("Nhà cung cấp").required(true)
+                        .note("Chọn từ danh sách sổ xuống. Xem chi tiết tại sheet 'Nhà cung cấp'")
+                        .options(supplierLabels)
+                        .sample(supplierLabels.isEmpty() ? null : supplierLabels.get(0)).build(),
+                ImportColumnReq.builder().field("categoryName").header("Danh mục").required(true)
+                        .note("Chọn từ danh sách sổ xuống. Loại danh mục (PAINT/TOOL/CHEMICAL/OTHER) quyết định " +
+                                "cột nào bên phải là bắt buộc — xem chi tiết tại sheet 'Danh mục'")
+                        .options(categoryLabels)
+                        .sample(categoryLabels.isEmpty() ? null : categoryLabels.get(0)).build(),
                 ImportColumnReq.builder().field("productDescription").header("Mô tả").required(false)
                         .sample("Sơn bền màu, chống thấm tốt").build(),
                 ImportColumnReq.builder().field("discount").header("Giảm giá (%)").required(false)
@@ -43,9 +83,14 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 ImportColumnReq.builder().field("packSpec").header("Quy cách").required(false)
                         .sample("5L").build(),
                 ImportColumnReq.builder().field("unit").header("Đơn vị").required(false)
+                        .note("Có thể chọn trong danh sách gợi ý hoặc tự nhập đơn vị khác")
+                        .options(COMMON_UNITS)
                         .sample("Lít").build(),
-                ImportColumnReq.builder().field("colorId").header("Mã màu (Paint)").required(false)
-                        .note("Bắt buộc nếu danh mục thuộc loại PAINT").sample("color-id-here").build(),
+                ImportColumnReq.builder().field("colorName").header("Màu sắc (Paint)").required(false)
+                        .note("Bắt buộc nếu danh mục thuộc loại PAINT. Chọn từ danh sách sổ xuống — " +
+                                "xem chi tiết tại sheet 'Màu sắc'")
+                        .options(colorLabels)
+                        .build(),
                 ImportColumnReq.builder().field("surfaceType").header("Bề mặt (Paint)").required(false)
                         .note("Bắt buộc nếu danh mục thuộc loại PAINT").sample("Mịn").build(),
                 ImportColumnReq.builder().field("toolType").header("Loại dụng cụ (Tool)").required(false)
@@ -59,27 +104,78 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         );
     }
 
+    //* "Tên màu (Nhà cung cấp)" - mau cua moi NCC co the trung ten nen can NCC de phan biet trong dropdown.
+    private String colorLabel(Color color) {
+        String supplierName = color.getSupplier() != null ? color.getSupplier().getSupplierName() : "";
+        return color.getColorName() + " (" + supplierName + ")";
+    }
+
     @Override
     public ProductExcelRow mapRow(Map<String, String> rawRow, int rowNumber) {
+        String supplierLabel = rawRow.get("Nhà cung cấp");
+        String categoryLabel = rawRow.get("Danh mục");
+        String colorLabel = rawRow.get("Màu sắc (Paint)");
+
         return ProductExcelRow.builder()
                 .productName(rawRow.get("Tên sản phẩm"))
                 .sku(rawRow.get("Mã sản phẩm (SKU)"))
                 .price(parseBigDecimal(rawRow.get("Giá")))
                 .quantity(parseInt(rawRow.get("Số lượng")))
-                .supplierId(rawRow.get("Mã nhà cung cấp"))
-                .categoryId(rawRow.get("Mã danh mục"))
+                .supplierId(resolveSupplierId(supplierLabel))
+                .categoryId(resolveCategoryId(categoryLabel))
                 .productDescription(rawRow.get("Mô tả"))
                 .discount(parseDouble(rawRow.get("Giảm giá (%)")))
                 .variantLabel(rawRow.get("Phân loại variant"))
                 .packSpec(rawRow.get("Quy cách"))
                 .unit(rawRow.get("Đơn vị"))
-                .colorId(rawRow.get("Mã màu (Paint)"))
+                .colorId(resolveColorId(colorLabel))
                 .surfaceType(rawRow.get("Bề mặt (Paint)"))
                 .toolType(rawRow.get("Loại dụng cụ (Tool)"))
                 .toolSize(rawRow.get("Kích thước (Tool)"))
                 .chemicalType(rawRow.get("Loại hóa chất (Chemical)"))
                 .extraSpecs(rawRow.get("Thông số thêm (JSON)"))
                 .build();
+    }
+
+    private String resolveSupplierId(String supplierName) {
+        if (!StringUtils.hasText(supplierName)) return null;
+        List<Supplier> matches = supplierInternalService.getAllSuppliers().stream()
+                .filter(s -> supplierName.trim().equalsIgnoreCase(s.getSupplierName()))
+                .toList();
+        if (matches.isEmpty()) {
+            throw new RuntimeException("Không tìm thấy nhà cung cấp: " + supplierName);
+        }
+        if (matches.size() > 1) {
+            throw new RuntimeException("Tên nhà cung cấp '" + supplierName + "' bị trùng cho nhiều nhà cung cấp, " +
+                    "vui lòng đổi tên cho rõ ràng trước khi import");
+        }
+        return matches.get(0).getSupplierId();
+    }
+
+    private String resolveCategoryId(String categoryName) {
+        if (!StringUtils.hasText(categoryName)) return null;
+        List<Category> matches = categoryInternalService.getAllCategories().stream()
+                .filter(c -> categoryName.trim().equalsIgnoreCase(c.getCategoryName()))
+                .toList();
+        if (matches.isEmpty()) {
+            throw new RuntimeException("Không tìm thấy danh mục: " + categoryName);
+        }
+        if (matches.size() > 1) {
+            throw new RuntimeException("Tên danh mục '" + categoryName + "' bị trùng cho nhiều danh mục, " +
+                    "vui lòng đổi tên cho rõ ràng trước khi import");
+        }
+        return matches.get(0).getCategoryId();
+    }
+
+    private String resolveColorId(String colorLabelValue) {
+        if (!StringUtils.hasText(colorLabelValue)) return null;
+        List<Color> matches = colorInternalService.getAllColors().stream()
+                .filter(c -> colorLabelValue.trim().equalsIgnoreCase(colorLabel(c)))
+                .toList();
+        if (matches.isEmpty()) {
+            throw new RuntimeException("Không tìm thấy màu: " + colorLabelValue);
+        }
+        return matches.get(0).getColorId();
     }
 
     @Override
@@ -92,8 +188,8 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
             errors.add("Giá phải lớn hơn 0");
         if (row.getQuantity() <= 0 || row.getQuantity() > 10_000_000)
             errors.add("Số lượng phải > 0 và <= 10.000.000");
-        if (!StringUtils.hasText(row.getSupplierId())) errors.add("Mã nhà cung cấp không được trống");
-        if (!StringUtils.hasText(row.getCategoryId())) errors.add("Mã danh mục không được trống");
+        if (!StringUtils.hasText(row.getSupplierId())) errors.add("Nhà cung cấp không được trống");
+        if (!StringUtils.hasText(row.getCategoryId())) errors.add("Danh mục không được trống");
 
         // Validate chi tiet theo loai (paint/tool/chemical) duoc thuc hien o ProductSelfTypeService
         // khi luu (createProduct) vi can tra cuu category.getType() moi biet loai thuc su.
@@ -133,6 +229,88 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 .chemicalType(row.getChemicalType())
                 .extraSpecs(row.getExtraSpecs())
                 .build();
+    }
+
+    //* ============================ REFERENCE SHEETS ============================
+    //* Them sheet tra cuu de admin biet loai cua tung danh muc / SDT nha cung cap / NCC cua tung mau
+    //* trong luc dien file, thay vi phai mo app rieng de tra cuu.
+
+    @Override
+    public void addReferenceSheets(XSSFWorkbook workbook) {
+        buildCategoryReferenceSheet(workbook);
+        buildSupplierReferenceSheet(workbook);
+        buildColorReferenceSheet(workbook);
+    }
+
+    private void buildCategoryReferenceSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet("Danh mục");
+        writeReferenceHeader(workbook, sheet, "Tên danh mục", "Loại (quyết định cột bắt buộc)");
+
+        List<Category> categories = categoryInternalService.getAllCategories().stream()
+                .sorted(Comparator.comparing(Category::getCategoryName, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        int rowIdx = 1;
+        for (Category category : categories) {
+            Row row = sheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(category.getCategoryName());
+            row.createCell(1).setCellValue(category.getType() != null ? category.getType().name() : "");
+        }
+        sheet.setColumnWidth(0, 35 * 256);
+        sheet.setColumnWidth(1, 25 * 256);
+    }
+
+    private void buildSupplierReferenceSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet("Nhà cung cấp");
+        writeReferenceHeader(workbook, sheet, "Tên nhà cung cấp", "Số điện thoại");
+
+        List<Supplier> suppliers = supplierInternalService.getAllSuppliers().stream()
+                .sorted(Comparator.comparing(Supplier::getSupplierName, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        int rowIdx = 1;
+        for (Supplier supplier : suppliers) {
+            Row row = sheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(supplier.getSupplierName());
+            row.createCell(1).setCellValue(supplier.getSupplierPhone() != null ? supplier.getSupplierPhone() : "");
+        }
+        sheet.setColumnWidth(0, 35 * 256);
+        sheet.setColumnWidth(1, 20 * 256);
+    }
+
+    private void buildColorReferenceSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet("Màu sắc");
+        writeReferenceHeader(workbook, sheet, "Giá trị dropdown (Màu sắc (Paint))", "Nhà cung cấp");
+
+        List<Color> colors = colorInternalService.getAllColors().stream()
+                .sorted(Comparator.comparing(this::colorLabel))
+                .toList();
+
+        int rowIdx = 1;
+        for (Color color : colors) {
+            Row row = sheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(colorLabel(color));
+            row.createCell(1).setCellValue(color.getSupplier() != null ? color.getSupplier().getSupplierName() : "");
+        }
+        sheet.setColumnWidth(0, 40 * 256);
+        sheet.setColumnWidth(1, 30 * 256);
+    }
+
+    private void writeReferenceHeader(XSSFWorkbook workbook, Sheet sheet, String... headers) {
+        CellStyle headerStyle = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setColor(IndexedColors.WHITE.getIndex());
+        headerStyle.setFont(font);
+        headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+        headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+        Row row = sheet.createRow(0);
+        for (int i = 0; i < headers.length; i++) {
+            Cell cell = row.createCell(i);
+            cell.setCellValue(headers[i]);
+            cell.setCellStyle(headerStyle);
+        }
     }
 
     private BigDecimal parseBigDecimal(String value) {

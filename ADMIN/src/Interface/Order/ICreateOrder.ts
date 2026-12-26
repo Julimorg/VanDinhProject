@@ -2,7 +2,7 @@ export type ICreateOrderRequest = {
     id: string;
     shipAddress: string;
     paymentMethod: 'CASH' | 'VN_PAY' | 'PAY_PAL';
-    orderItems: { productId: string; quantity: number }[];
+    orderItems: { variantId: string; quantity: number }[];
 }
 
 export type ICreateOrderResponse = {
@@ -14,5 +14,5 @@ export type ICreateOrderResponse = {
     firstName: string;
     createAt: string,
     updateAt: string,
-    
+
 }

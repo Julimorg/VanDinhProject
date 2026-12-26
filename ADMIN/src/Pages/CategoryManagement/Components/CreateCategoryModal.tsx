@@ -1,8 +1,9 @@
 import React from 'react';
-import { Modal, Form, Input, Upload, message } from 'antd';
+import { Modal, Form, Input, Upload, Select, message } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useCreateCategory } from '../Hook/useCreateCategory';
 import { ICreateCategoryRequest } from '@/Interface/Category/ICreateCategory';
+import { PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
 
 interface CreateCategoryModalProps {
   open: boolean;
@@ -32,6 +33,7 @@ const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({ open, onCance
       categoryName: values.categoryName,
       categoryDescription: values.categoryDescription,
       categoryImage: (values.categoryImage?.[0] as any)?.originFileObj as File,
+      type: values.type,
     };
 
     console.log('Tạo danh mục với dữ liệu:', body);
@@ -84,6 +86,15 @@ const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({ open, onCance
           rules={[{ required: true, message: 'Vui lòng nhập tên danh mục!' }]}
         >
           <Input placeholder="Nhập tên danh mục (vd: Thức ăn, Đồ uống...)" />
+        </Form.Item>
+
+        <Form.Item
+          name="type"
+          label="Loại danh mục"
+          rules={[{ required: true, message: 'Vui lòng chọn loại danh mục!' }]}
+          tooltip="Quyết định sản phẩm trong danh mục này cần loại thông tin kỹ thuật nào (sơn/dụng cụ/hóa chất) hoặc không cần (Khác). Không thể đổi khi danh mục đã có sản phẩm."
+        >
+          <Select placeholder="Chọn loại danh mục" options={PRODUC_TYPE_OPTIONS} />
         </Form.Item>
 
         <Form.Item

@@ -54,4 +54,9 @@ public class ColorInternalServiceImpl implements ColorInternalService {
         return colorMapper.toGetColorByIdWithInterface(color);
 
     }
+
+    @Override
+    public List<Color> getAllColors() {
+        return colorRepository.findAllWithSupplier();
+    }
 }

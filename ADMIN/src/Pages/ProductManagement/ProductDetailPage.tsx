@@ -10,10 +10,10 @@ import {
   Space,
   Tag,
   Button,
-  Tabs,
+  Table,
   Empty,
 } from 'antd';
-import type { TabsProps } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import {
   ArrowLeftOutlined,
   EditOutlined,
@@ -24,12 +24,19 @@ import {
   ExperimentOutlined,
   CheckCircleFilled,
   CloseCircleFilled,
+  PlusOutlined,
+  NumberOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatCurrency, formatToVietnamTime } from '@/Utils/ulti';
 import { useGetProductDetail } from './Hook/useGetProductDetail';
 import EditProductModal from './Components/EditProductModal';
 import ConfirmDeleteModal from './Components/DeleteProductModal';
+import CreateVariantModal from './Components/CreateVariantModal';
+import EditVariantModal from './Components/EditVariantModal';
+import DeleteVariantModal from './Components/DeleteVariantModal';
+import UpdateProductQuantityModal from './Components/UpdateProductQuantityModal';
+import type { IProductVariantRes } from '@/Interface/Product/IProductVariant';
 const { Title, Text, Paragraph } = Typography;
 
 // ---------- Types & helpers ----------
@@ -40,12 +47,14 @@ const TYPE_STYLE_MAP: Record<string, { label: string; bg: string; text: string; 
   PAINT: { label: 'Sơn', bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200' },
   TOOL: { label: 'Dụng cụ', bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' },
   CHEMICAL: { label: 'Hóa chất', bg: 'bg-green-50', text: 'text-green-600', border: 'border-green-200' },
+  OTHER: { label: 'Khác', bg: 'bg-gray-50', text: 'text-gray-600', border: 'border-gray-200' },
 };
 
 const TYPE_ICON_MAP: Record<string, React.ReactNode> = {
   PAINT: <BgColorsOutlined />,
   TOOL: <ToolOutlined />,
   CHEMICAL: <ExperimentOutlined />,
+  OTHER: null,
 };
 
 const renderExtraSpecValue = (value: ExtraSpecValue) => {
@@ -114,6 +123,45 @@ const InfoStack: React.FC<{ label: string; value: React.ReactNode }> = ({ label,
   </div>
 );
 
+// Chi tiet ky thuat (Paint/Tool/Chemical) cua 1 variant - hien trong dong mo rong cua bang bien the
+const VariantDetailPanel: React.FC<{ variant: IProductVariantRes }> = ({ variant }) => {
+  if (!variant.paintDetail && !variant.toolDetail && !variant.chemicalDetail) {
+    return <Empty description="Chưa có thông tin chi tiết" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+  }
+
+  return (
+    <Row gutter={16}>
+      <Col xs={24} md={12}>
+        {variant.paintDetail && (
+          <>
+            <DetailRow label="Tên màu" value={variant.paintDetail.colorName} />
+            <DetailRow label="Mã màu" value={variant.paintDetail.colorCode} />
+            <DetailRow label="Mã HEX" value={variant.paintDetail.hexCode} swatchColor={variant.paintDetail.hexCode} />
+            <DetailRow label="Bề mặt" value={variant.paintDetail.surfaceType} />
+          </>
+        )}
+        {variant.toolDetail && (
+          <>
+            <DetailRow label="Loại dụng cụ" value={variant.toolDetail.toolType} />
+            <DetailRow label="Kích thước" value={variant.toolDetail.size} />
+          </>
+        )}
+        {variant.chemicalDetail && <DetailRow label="Loại hóa chất" value={variant.chemicalDetail.chemicalType} />}
+      </Col>
+      <Col xs={24} md={12}>
+        <Text strong className="text-sm block mb-2">
+          Thông số bổ sung
+        </Text>
+        <ExtraSpecsList
+          data={
+            variant.paintDetail?.extraSpecs ?? variant.toolDetail?.extraSpecs ?? variant.chemicalDetail?.extraSpecs
+          }
+        />
+      </Col>
+    </Row>
+  );
+};
+
 // ---------- Page ----------
 
 const ProductDetailPage: React.FC = () => {
@@ -122,6 +170,11 @@ const ProductDetailPage: React.FC = () => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
+  const [createVariantVisible, setCreateVariantVisible] = useState(false);
+  const [editingVariant, setEditingVariant] = useState<IProductVariantRes | null>(null);
+  const [deletingVariant, setDeletingVariant] = useState<IProductVariantRes | null>(null);
+  const [editingQuantityVariant, setEditingQuantityVariant] = useState<IProductVariantRes | null>(null);
 
   const { data, isLoading, error, refetch } = useGetProductDetail(productId);
 
@@ -163,9 +216,11 @@ const ProductDetailPage: React.FC = () => {
   };
   const handleThumbnailClick = (index: number) => setActiveImageIndex(index);
 
-  const parsedPrice =
-    typeof product.productPrice === 'string' ? parseFloat(product.productPrice) : product.productPrice || 0;
-  const discountPrice = parsedPrice * (1 - (product.discount || 0));
+  const handleVariantMutated = async () => {
+    setCreateVariantVisible(false);
+    setEditingVariant(null);
+    await refetch();
+  };
 
   const typeStyle =
     TYPE_STYLE_MAP[product.productType] || {
@@ -175,58 +230,89 @@ const ProductDetailPage: React.FC = () => {
       border: 'border-gray-200',
     };
 
-  const activeTypeKey = product.paintDetail ? 'paint' : product.toolDetail ? 'tool' : product.chemicalDetail ? 'chemical' : undefined;
+  const variants = product.variants ?? [];
 
-  const tabItems: TabsProps['items'] = [
+  const variantColumns: ColumnsType<IProductVariantRes> = [
     {
-      key: 'tool',
-      disabled: !product.toolDetail,
-      label: (
-        <span className="flex items-center gap-1">
-          <ToolOutlined /> Dụng cụ
+      title: 'SKU',
+      dataIndex: 'sku',
+      key: 'sku',
+      render: (sku) => <Text copyable className="text-xs">{sku}</Text>,
+    },
+    {
+      title: 'Phân loại',
+      dataIndex: 'variantLabel',
+      key: 'variantLabel',
+      render: (v) => v || <Text type="secondary">—</Text>,
+    },
+    {
+      title: 'Quy cách',
+      dataIndex: 'packSpec',
+      key: 'packSpec',
+      render: (v) => v || <Text type="secondary">—</Text>,
+    },
+    {
+      title: 'Đơn vị',
+      dataIndex: 'unit',
+      key: 'unit',
+      render: (v) => v || <Text type="secondary">—</Text>,
+    },
+    {
+      title: 'Giá',
+      dataIndex: 'price',
+      key: 'price',
+      render: (price) => formatCurrency(price),
+    },
+    {
+      title: 'Giảm giá',
+      dataIndex: 'discount',
+      key: 'discount',
+      render: (discount) => (discount > 0 ? `${Math.round(discount * 100)}%` : '—'),
+    },
+    {
+      title: 'Tồn kho',
+      dataIndex: 'quantity',
+      key: 'quantity',
+      render: (quantity, record) => (
+        <span className={quantity > 0 ? 'text-green-600 font-medium' : 'text-red-500 font-medium'}>
+          {quantity}
+          {record.isLowStock && (
+            <Tag color="warning" className="ml-2">
+              Sắp hết
+            </Tag>
+          )}
         </span>
-      ),
-      children: (
-        <div>
-          <Text strong className="text-sm block mb-2">
-            Thông số bổ sung
-          </Text>
-          <ExtraSpecsList data={product.toolDetail?.extraSpecs} />
-        </div>
       ),
     },
     {
-      key: 'paint',
-      disabled: !product.paintDetail,
-      label: (
-        <span className="flex items-center gap-1">
-          <BgColorsOutlined /> Sơn
-        </span>
-      ),
-      children: (
-        <div>
-          <Text strong className="text-sm block mb-2">
-            Thông số bổ sung
-          </Text>
-          <ExtraSpecsList data={product.paintDetail?.extraSpecs} />
-        </div>
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status) => (
+        <Tag color={status === 'ONLINE' ? 'success' : 'default'}>
+          {status === 'ONLINE' ? 'Đang bán' : 'Ngừng bán'}
+        </Tag>
       ),
     },
     {
-      key: 'chemical',
-      disabled: !product.chemicalDetail,
-      label: (
-        <span className="flex items-center gap-1">
-          <ExperimentOutlined /> Hóa chất
-        </span>
-      ),
-      children: (
-        <div>
-          <Text strong className="text-sm block mb-2">
-            Thông số bổ sung
-          </Text>
-          <ExtraSpecsList data={product.chemicalDetail?.extraSpecs} />
-        </div>
+      title: 'Thao tác',
+      key: 'actions',
+      render: (_, record) => (
+        <Space size="small" wrap>
+          <Button
+            size="small"
+            icon={<NumberOutlined />}
+            onClick={() => setEditingQuantityVariant(record)}
+          >
+            Số lượng
+          </Button>
+          <Button size="small" icon={<EditOutlined />} onClick={() => setEditingVariant(record)}>
+            Sửa
+          </Button>
+          <Button size="small" danger icon={<DeleteOutlined />} onClick={() => setDeletingVariant(record)}>
+            Xóa
+          </Button>
+        </Space>
       ),
     },
   ];
@@ -297,7 +383,7 @@ const ProductDetailPage: React.FC = () => {
             </Col>
 
             {/* Thông tin chung */}
-            <Col xs={24} lg={9}>
+            <Col xs={24} lg={10}>
               <div className="space-y-4 lg:border-l lg:border-gray-100 lg:pl-6">
                 <div>
                   <Text type="secondary" className="text-xs uppercase tracking-wide">
@@ -306,13 +392,6 @@ const ProductDetailPage: React.FC = () => {
                   <Title level={4} className="!mt-1 !mb-0 !text-gray-900">
                     {product.productName}
                   </Title>
-                </div>
-
-                <div>
-                  <Text type="secondary" className="text-xs uppercase tracking-wide">
-                    Mã sản phẩm
-                  </Text>
-                  <div className="text-blue-600 font-semibold text-sm mt-1">{product.productCode || 'N/A'}</div>
                 </div>
 
                 <div>
@@ -328,28 +407,6 @@ const ProductDetailPage: React.FC = () => {
                   </Text>
                   <div className="text-blue-600 font-medium text-sm mt-1">{product.supplierName}</div>
                 </div>
-
-                {(product.paintDetail || product.colorName) && (
-                  <div>
-                    <Text type="secondary" className="text-xs uppercase tracking-wide">
-                      Màu sắc
-                    </Text>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span
-                        className="inline-block w-4 h-4 rounded-full border border-gray-300"
-                        style={{ backgroundColor: product.paintDetail?.hexCode || '#ffffff' }}
-                      />
-                      <span className="text-sm text-gray-800">
-                        {product.paintDetail?.colorName || product.colorName}
-                      </span>
-                      {product.paintDetail?.colorCode && (
-                        <Text type="secondary" className="text-xs">
-                          (Mã: {product.paintDetail.colorCode})
-                        </Text>
-                      )}
-                    </div>
-                  </div>
-                )}
 
                 {product.productDescription && (
                   <div>
@@ -367,8 +424,8 @@ const ProductDetailPage: React.FC = () => {
               </div>
             </Col>
 
-            {/* Tóm tắt giá / loại */}
-            <Col xs={24} lg={7}>
+            {/* Tóm tắt loại / thông tin bổ sung */}
+            <Col xs={24} lg={6}>
               <div className="space-y-3 lg:border-l lg:border-gray-100 lg:pl-6">
                 <div>
                   <Text type="secondary" className="text-xs uppercase tracking-wide">
@@ -383,134 +440,52 @@ const ProductDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
-                  <div>
-                    <Text type="secondary" className="text-xs uppercase tracking-wide">
-                      Dung lượng
-                    </Text>
-                    <div className="text-sm font-medium text-gray-800 mt-1">{product.productVolume}</div>
-                  </div>
-                  <div>
-                    <Text type="secondary" className="text-xs uppercase tracking-wide">
-                      Đơn vị
-                    </Text>
-                    <div className="text-sm font-medium text-gray-800 mt-1">{product.productUnit}</div>
-                  </div>
-                </div>
-
                 <div className="pt-2 border-t border-gray-100">
                   <Text type="secondary" className="text-xs uppercase tracking-wide">
-                    Số lượng tồn kho
+                    Số biến thể
                   </Text>
-                  <div className="mt-1">
-                    <span className={`text-lg font-bold ${product.productQuantity > 0 ? 'text-green-600' : 'text-red-500'}`}>
-                      {product.productQuantity}
-                    </span>
-                    <span className="text-xs text-gray-400 ml-1">{product.productUnit}</span>
-                  </div>
+                  <div className="text-lg font-bold text-blue-600 mt-1">{variants.length}</div>
                 </div>
 
-                <div className="pt-2 border-t border-gray-100">
-                  <Text type="secondary" className="text-xs uppercase tracking-wide">
-                    Giá gốc
-                  </Text>
-                  <div className="text-sm font-semibold text-gray-800 mt-1">{formatCurrency(parsedPrice)}</div>
-                </div>
-
-                {product.discount > 0 && (
-                  <div className="pt-2 border-t border-gray-100">
-                    <Text type="secondary" className="text-xs uppercase tracking-wide">
-                      Giảm giá
+                <InfoStack
+                  label="Mã ID sản phẩm"
+                  value={
+                    <Text copyable className="text-sm">
+                      {product.productId}
                     </Text>
-                    <div className="mt-1">
-                      <span className="text-red-500 font-semibold text-sm">
-                        {Math.round(product.discount * 100)}%
-                      </span>
-                      <div className="text-xs text-gray-400">
-                        (Tiết kiệm {formatCurrency(parsedPrice - discountPrice)})
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-gray-100">
-                  <Text type="secondary" className="text-xs uppercase tracking-wide">
-                    Giá cuối cùng
-                  </Text>
-                  <div className="text-xl font-bold text-blue-600 mt-1">{formatCurrency(discountPrice)}</div>
-                </div>
+                  }
+                />
+                <InfoStack label="Ngày tạo" value={formatToVietnamTime(product.createAt)} />
+                <InfoStack label="Cập nhật lúc" value={formatToVietnamTime(product.updateAt)} />
               </div>
             </Col>
           </Row>
         </Card>
 
-        {/* Bottom row: thông tin bổ sung | chi tiết loại | tabs thông số */}
-        <Row gutter={[16, 16]}>
-          <Col xs={24} lg={6}>
-            <Card size="small" title="Thông tin bổ sung" className="!border-gray-100 h-full">
-              <InfoStack
-                label="Mã ID sản phẩm"
-                value={
-                  <Text copyable className="text-sm">
-                    {product.productId}
-                  </Text>
-                }
-              />
-              <InfoStack label="Ngày tạo" value={formatToVietnamTime(product.createAt)} />
-              <InfoStack label="Cập nhật lúc" value={formatToVietnamTime(product.updateAt)} />
-            </Card>
-          </Col>
-
-          <Col xs={24} lg={9}>
-            <Card
-              size="small"
-              className="!border-gray-100 h-full"
-              title={
-                <Space size={6}>
-                  {TYPE_ICON_MAP[product.productType]}
-                  <span>Chi tiết {typeStyle.label}</span>
-                </Space>
-              }
-              extra={<Tag color="success">Thông tin chính</Tag>}
-            >
-              {product.paintDetail && (
-                <>
-                  <DetailRow label="ID màu" value={product.paintDetail.colorId} />
-                  <DetailRow label="Tên màu" value={product.paintDetail.colorName} />
-                  <DetailRow label="Mã màu" value={product.paintDetail.colorCode} />
-                  <DetailRow
-                    label="Mã HEX"
-                    value={product.paintDetail.hexCode}
-                    swatchColor={product.paintDetail.hexCode}
-                  />
-                  <DetailRow label="Bề mặt" value={product.paintDetail.surfaceType} />
-                  <DetailRow label="Dung tích" value={product.paintDetail.volume} />
-                </>
-              )}
-              {product.toolDetail && (
-                <>
-                  <DetailRow label="Loại dụng cụ" value={String(product.toolDetail.toolType)} />
-                  <DetailRow label="Dung tích / Kích thước" value={product.toolDetail.volume} />
-                </>
-              )}
-              {product.chemicalDetail && (
-                <>
-                  <DetailRow label="Loại hóa chất" value={String(product.chemicalDetail.chemicalType)} />
-                  <DetailRow label="Dung tích" value={product.chemicalDetail.volume} />
-                </>
-              )}
-              {!product.paintDetail && !product.toolDetail && !product.chemicalDetail && (
-                <Empty description="Chưa có thông tin chi tiết" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-              )}
-            </Card>
-          </Col>
-
-          <Col xs={24} lg={9}>
-            <Card size="small" className="!border-gray-100 h-full" title="Thông số theo loại">
-              <Tabs defaultActiveKey={activeTypeKey} items={tabItems} size="small" />
-            </Card>
-          </Col>
-        </Row>
+        {/* Bảng biến thể (variants) */}
+        <Card
+          className="!shadow-sm !border-gray-100"
+          title="Danh sách biến thể"
+          extra={
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateVariantVisible(true)}>
+              Thêm biến thể
+            </Button>
+          }
+        >
+          <Table<IProductVariantRes>
+            rowKey="variantId"
+            columns={variantColumns}
+            dataSource={variants}
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            expandable={{
+              expandedRowRender: (record) => <VariantDetailPanel variant={record} />,
+              rowExpandable: () =>
+                product.productType === 'PAINT' || product.productType === 'TOOL' || product.productType === 'CHEMICAL',
+            }}
+            locale={{ emptyText: 'Chưa có biến thể nào' }}
+          />
+        </Card>
       </div>
 
       <EditProductModal visible={isModalVisible} product={product} onCancel={handleModalClose} onSave={handleSave} />
@@ -521,6 +496,46 @@ const ProductDetailPage: React.FC = () => {
         productId={product.productId}
         productName={product.productName}
         onSuccess={() => navigate('/products')}
+      />
+
+      <CreateVariantModal
+        visible={createVariantVisible}
+        productId={product.productId}
+        productType={product.productType}
+        supplierName={product.supplierName}
+        onCancel={() => setCreateVariantVisible(false)}
+        onSuccess={handleVariantMutated}
+      />
+
+      <EditVariantModal
+        visible={!!editingVariant}
+        variant={editingVariant}
+        productType={product.productType}
+        supplierName={product.supplierName}
+        onCancel={() => setEditingVariant(null)}
+        onSuccess={handleVariantMutated}
+      />
+
+      <DeleteVariantModal
+        visible={!!deletingVariant}
+        onCancel={() => setDeletingVariant(null)}
+        variantId={deletingVariant?.variantId ?? ''}
+        variantLabel={deletingVariant?.variantLabel || deletingVariant?.sku || ''}
+        onSuccess={async () => {
+          setDeletingVariant(null);
+          await refetch();
+        }}
+      />
+
+      <UpdateProductQuantityModal
+        visible={!!editingQuantityVariant}
+        onCancel={() => setEditingQuantityVariant(null)}
+        variant={editingQuantityVariant}
+        productName={product.productName}
+        onSuccess={async () => {
+          setEditingQuantityVariant(null);
+          await refetch();
+        }}
       />
     </div>
   );

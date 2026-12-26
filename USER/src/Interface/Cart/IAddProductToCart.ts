@@ -1,5 +1,5 @@
 export type IAddProductToCartRequest = {
-    productId: string;
+    variantId: string;
     quantity: number;
 };
 
@@ -23,16 +23,19 @@ export interface CartItemDetail {
     updateAt: string;
 }
 
+//? Mot dong trong gio hang luon gan voi 1 ProductVariant cu the (vd Base A, 5L), khong phai
+//? "product" chung chung - productQuantity o day la so luong trong gio, khong phai ton kho.
 export interface ProductForCartItem {
     productId: string;
+    variantId: string;
     productName: string;
     productImage: string[];
-    productVolume: string;
-    productUnit: string;
-    productCode: string;
+    variantLabel?: string;
+    packSpec?: string;
+    unit?: string;
+    sku: string;
     productQuantity: number;
     discount: number;
     productPrice: number;
-    colorName: string;
-    categoryName: string;
+    categoryName?: string;
 }

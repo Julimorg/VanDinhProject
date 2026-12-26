@@ -119,11 +119,6 @@ const Sidebar: React.FC<SidebarProps> = ({
           label: 'Xuất File Đơn Hàng',
           onClick: () => navigate('/file-exporter'),
         },
-        {
-          key: 'product-importer',
-          label: 'Nhập kho sản phẩm',
-          onClick: () => navigate('/product-file-import'),
-        },
       ],
     },
     {

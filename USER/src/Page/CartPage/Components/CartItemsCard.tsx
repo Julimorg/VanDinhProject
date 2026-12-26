@@ -7,10 +7,11 @@ interface CartItem {
   product: {
     productName: string;
     productImage: string[];
-    categoryName: string;
-    productCode: string;
-    productVolume: string;
-    productUnit: string;
+    categoryName?: string;
+    variantLabel?: string;
+    sku: string;
+    packSpec?: string;
+    unit?: string;
     productPrice: number;
     productQuantity: number;
   };
@@ -65,8 +66,9 @@ const CartItemsCard: React.FC<CartItemsCardProps> = ({
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-1">{item.product.productName}</h3>
                   <Space size="small" wrap>
-                    <Tag color="blue">{item.product.categoryName}</Tag>
-                    <Tag>{item.product.productCode}</Tag>
+                    {item.product.categoryName && <Tag color="blue">{item.product.categoryName}</Tag>}
+                    {item.product.variantLabel && <Tag color="purple">{item.product.variantLabel}</Tag>}
+                    <Tag>{item.product.sku}</Tag>
                   </Space>
                 </div>
                 <Popconfirm
@@ -81,7 +83,7 @@ const CartItemsCard: React.FC<CartItemsCardProps> = ({
               </div>
 
               <p className="text-sm text-gray-600 mb-3">
-                {item.product.productVolume} - {item.product.productUnit}
+                {item.product.packSpec} {item.product.unit && `- ${item.product.unit}`}
               </p>
 
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -111,7 +113,7 @@ const CartItemsCard: React.FC<CartItemsCardProps> = ({
                     {formatCurrency(item.product.productPrice * item.product.productQuantity)}
                   </p>
                   <p className="text-sm text-gray-500">
-                    {formatCurrency(item.product.productPrice)} / {item.product.productUnit}
+                    {formatCurrency(item.product.productPrice)} / {item.product.unit}
                   </p>
                 </div>
               </div>

@@ -1,10 +1,10 @@
 export type IToolDetail = {
-    
-    productId: string,
+
+    variantId: string,
 
     toolType: string;
 
-    volume: string;
-    
+    size: string;
+
     extraSpecs: Record<string, string | number | boolean | null>;
 }

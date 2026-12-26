@@ -1,6 +1,6 @@
 export type IPaintDetail = {
-    
-    productId: string,
+
+    variantId: string,
 
     colorId: string;
 
@@ -12,7 +12,5 @@ export type IPaintDetail = {
 
     surfaceType: string;
 
-    volume: string;
-
     extraSpecs: Record<string, string | number | boolean | null>;
-}   
+}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Form,
   Input,
@@ -13,7 +13,7 @@ import {
   Space,
   Alert,
   Divider,
-  Select,
+  Tag,
 } from 'antd';
 import {
   PlusOutlined,
@@ -33,39 +33,31 @@ import { parseCurrency } from '@/Utils/ulti';
 import type {
   ICreateProductRequest,
   ICreateProductResponse,
-  ProductType,
 } from '@/Interface/Product/ICreateProduct';
+import { ProducType, PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
 
 const { Title } = Typography;
 const { TextArea } = Input;
 
-const PRODUCT_TYPE_OPTIONS: { value: ProductType; label: string }[] = [
-  { value: 'PAINT', label: 'Sơn' },
-  { value: 'TOOL', label: 'Dụng cụ' },
-  { value: 'CHEMICAL', label: 'Hóa chất' },
-];
-
-// Các field riêng theo từng loại, dùng để reset khi đổi productType
+// Cac field rieng theo tung loai - dung de reset khi doi category (vi productType gio suy ra tu category)
 const TYPE_SPECIFIC_FIELDS = [
   'colorId',
   'surfaceType',
-  'volume',
   'toolType',
   'toolSize',
   'chemicalType',
-  'chemicalVolume',
 ] as const;
 
-// Một cặp thông số bổ sung, nhập động trên FE
+// Mot cap thong so bo sung, nhap dong tren FE
 interface ExtraSpecItem {
   key: string;
   value: string;
 }
 
-// Shape của form: giống ICreateProductRequest, chỉ khác:
-// - productImage là UploadFile[] (fileList antd) trong lúc nhập liệu, convert sang File[] lúc submit
-// - extraSpecs không nhập trực tiếp dạng JSON string, mà nhập qua danh sách key/value (extraSpecsList),
-//   rồi build thành JSON string lúc submit để khớp parseExtraSpecs(String) bên BE
+// Shape cua form: giong ICreateProductRequest, chi khac:
+// - productImage la UploadFile[] (fileList antd) trong luc nhap lieu, convert sang File[] luc submit
+// - extraSpecs khong nhap truc tiep dang JSON string, ma nhap qua danh sach key/value (extraSpecsList),
+//   roi build thanh JSON string luc submit de khop parseExtraSpecs(String) ben BE
 type ProductFormData = Omit<ICreateProductRequest, 'productImage' | 'extraSpecs'> & {
   productImage: UploadFile[];
   extraSpecsList?: ExtraSpecItem[];
@@ -84,9 +76,9 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
   const [form] = Form.useForm<ProductFormData>();
   const [imageFileList, setImageFileList] = React.useState<UploadFile[]>([]);
 
-  // Theo dõi productType để render field tương ứng
-  const productType = Form.useWatch('productType', form);
-  // Theo dõi supplierId để pass xuống ColorSelector (ColorSelector tự fetch màu theo supplier)
+  // productType khong con la field client chon - suy ra tu category dang chon (CategorySelector bao len).
+  const [categoryType, setCategoryType] = useState<ProducType | undefined>(undefined);
+  // Theo doi supplierId de pass xuong ColorSelector (ColorSelector tu fetch mau theo supplier)
   const supplierId = Form.useWatch('supplierId', form);
 
   const { mutate: createProduct, isPending: isCreating } = useCreateProduct({
@@ -94,6 +86,7 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
       toast.success('Tạo sản phẩm thành công!');
       form.resetFields();
       setImageFileList([]);
+      setCategoryType(undefined);
       onSubmit?.(response.data);
       navigate(-1);
     },
@@ -116,16 +109,17 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
     return isLt2M;
   };
 
-  //? Khi đổi loại sản phẩm hoặc đổi nhà cung cấp, reset các field không còn hợp lệ
+  //? Khi đổi danh mục (loại suy ra thay đổi) hoặc đổi nhà cung cấp, reset các field không còn hợp lệ
+  const handleCategoryChange = (type: ProducType | undefined) => {
+    setCategoryType(type);
+    const resetValues = TYPE_SPECIFIC_FIELDS.reduce(
+      (acc, field) => ({ ...acc, [field]: undefined }),
+      {} as Partial<ProductFormData>,
+    );
+    form.setFieldsValue(resetValues);
+  };
+
   const handleValuesChange = (changedValues: Partial<ProductFormData>) => {
-    if ('productType' in changedValues) {
-      const resetValues = TYPE_SPECIFIC_FIELDS.reduce(
-        (acc, field) => ({ ...acc, [field]: undefined }),
-        {} as Partial<ProductFormData>,
-      );
-      form.setFieldsValue(resetValues);
-      return;
-    }
     if ('supplierId' in changedValues) {
       // Màu sắc phụ thuộc nhà cung cấp -> đổi supplier thì màu đã chọn không còn hợp lệ
       form.setFieldsValue({ colorId: undefined });
@@ -168,6 +162,7 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
   const handleCancel = () => {
     form.resetFields();
     setImageFileList([]);
+    setCategoryType(undefined);
     onCancel?.();
     navigate(-1);
   };
@@ -195,7 +190,7 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
       <Card className="max-w-5xl mx-auto shadow-lg" bordered={false}>
         <Alert
           message="Thông tin bắt buộc"
-          description="Các trường có dấu * là bắt buộc. Ảnh sản phẩm phải ≤ 2MB và tối đa 5 ảnh."
+          description="Các trường có dấu * là bắt buộc. Ảnh sản phẩm phải ≤ 2MB và tối đa 5 ảnh. Sản phẩm được tạo kèm 1 biến thể (variant) đầu tiên — muốn thêm biến thể khác (vd khác Base màu, khác quy cách đóng gói) thực hiện ở trang chi tiết sản phẩm sau khi tạo."
           type="info"
           showIcon
           className="mb-6 rounded-md"
@@ -220,16 +215,16 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
                   label="Tên sản phẩm *"
                   rules={[{ required: true, message: 'Vui lòng nhập tên sản phẩm!' }]}
                 >
-                  <Input placeholder="Nhập tên sản phẩm đầy đủ" className="rounded-md" />
+                  <Input placeholder="Nhập tên sản phẩm đầy đủ (product line)" className="rounded-md" />
                 </Form.Item>
               </Col>
               <Col xs={24} lg={12}>
                 <Form.Item
-                  name="productCode"
-                  label="Mã sản phẩm *"
+                  name="sku"
+                  label="Mã sản phẩm (SKU) *"
                   rules={[{ required: true, message: 'Vui lòng nhập mã sản phẩm!' }]}
                 >
-                  <Input placeholder="Nhập mã sản phẩm duy nhất" className="rounded-md" />
+                  <Input placeholder="Mã duy nhất của biến thể đầu tiên" className="rounded-md" />
                 </Form.Item>
               </Col>
             </Row>
@@ -289,42 +284,35 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
 
           <Divider className="my-8" />
 
-          {/* Section 3: Phân loại sản phẩm - gồm Loại sản phẩm + Nhà cung cấp + Danh mục */}
+          {/* Section 3: Phân loại sản phẩm - Nhà cung cấp + Danh mục (loại sản phẩm suy ra từ danh mục) */}
           <div className="mb-8">
             <Title level={4} className="mb-4 text-gray-700">Phân loại sản phẩm</Title>
             <Row gutter={24}>
-              <Col xs={24} md={8}>
-                <Form.Item
-                  name="productType"
-                  label="Loại sản phẩm *"
-                  rules={[{ required: true, message: 'Vui lòng chọn loại sản phẩm!' }]}
-                >
-                  <Select
-                    placeholder="Chọn loại sản phẩm"
-                    className="rounded-md"
-                    options={PRODUCT_TYPE_OPTIONS}
-                  />
-                </Form.Item>
-              </Col>
               <SupplierSelector form={form} />
-              <CategorySelector form={form} />
+              <CategorySelector form={form} onCategoryChange={handleCategoryChange} />
             </Row>
+            {categoryType && (
+              <Tag color="blue">
+                Loại sản phẩm (suy ra từ danh mục):{' '}
+                {PRODUC_TYPE_OPTIONS.find((o) => o.value === categoryType)?.label ?? categoryType}
+              </Tag>
+            )}
           </div>
 
           <Divider className="my-8" />
 
-          {/* Section 4: Chi tiết theo loại sản phẩm - phụ thuộc productType (và supplierId cho màu sắc) đã chọn ở trên */}
-          {productType && (
+          {/* Section 4: Chi tiết theo loại sản phẩm - phụ thuộc loại của danh mục đã chọn ở trên */}
+          {categoryType && categoryType !== 'OTHER' && (
             <>
               <div className="mb-8">
                 <Title level={4} className="mb-4 text-gray-700">
                   Chi tiết{' '}
-                  {productType === 'PAINT' && '(Sơn)'}
-                  {productType === 'TOOL' && '(Dụng cụ)'}
-                  {productType === 'CHEMICAL' && '(Hóa chất)'}
+                  {categoryType === 'PAINT' && '(Sơn)'}
+                  {categoryType === 'TOOL' && '(Dụng cụ)'}
+                  {categoryType === 'CHEMICAL' && '(Hóa chất)'}
                 </Title>
 
-                {productType === 'PAINT' && (
+                {categoryType === 'PAINT' && (
                   <Row gutter={24}>
                     {/* ColorSelector tự render Col + Form.Item(name="colorId") + fetch màu theo supplierId */}
                     <ColorSelector form={form} supplierId={supplierId} />
@@ -333,15 +321,10 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
                         <Input placeholder="Ví dụ: Nội thất, ngoại thất" className="rounded-md" />
                       </Form.Item>
                     </Col>
-                    <Col xs={24} md={8}>
-                      <Form.Item name="volume" label="Dung tích">
-                        <Input placeholder="Ví dụ: 5L, 18L" className="rounded-md" />
-                      </Form.Item>
-                    </Col>
                   </Row>
                 )}
 
-                {productType === 'TOOL' && (
+                {categoryType === 'TOOL' && (
                   <Row gutter={24}>
                     <Col xs={24} md={12}>
                       <Form.Item name="toolType" label="Loại dụng cụ">
@@ -356,16 +339,11 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
                   </Row>
                 )}
 
-                {productType === 'CHEMICAL' && (
+                {categoryType === 'CHEMICAL' && (
                   <Row gutter={24}>
                     <Col xs={24} md={12}>
                       <Form.Item name="chemicalType" label="Loại hóa chất">
                         <Input placeholder="Ví dụ: Dung môi, chất tẩy rửa" className="rounded-md" />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={12}>
-                      <Form.Item name="chemicalVolume" label="Dung tích">
-                        <Input placeholder="Ví dụ: 1L, 5L" className="rounded-md" />
                       </Form.Item>
                     </Col>
                   </Row>
@@ -429,13 +407,33 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
             </>
           )}
 
-          {/* Section 5: Giá cả và kho hàng */}
+          {/* Section 5: Biến thể đầu tiên - giá, tồn kho, quy cách đóng gói */}
           <div className="mb-8">
-            <Title level={4} className="mb-4 text-gray-700">Giá cả và kho hàng</Title>
+            <Title level={4} className="mb-4 text-gray-700">Biến thể đầu tiên — giá & kho hàng</Title>
             <Row gutter={24}>
               <Col xs={24} sm={8}>
                 <Form.Item
-                  name="productQuantity"
+                  name="variantLabel"
+                  label="Phân loại variant"
+                >
+                  <Input placeholder="Vd: Base A, Trắng, Màu: Bạc, Đỏ..." className="rounded-md" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item name="packSpec" label="Quy cách đóng gói">
+                  <Input placeholder="Vd: 5L, 18Kg, Thùng 16Kg" className="rounded-md" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} sm={8}>
+                <Form.Item name="unit" label="Đơn vị tính">
+                  <Input placeholder="Vd: Lít, Kg, Thùng" className="rounded-md" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={24}>
+              <Col xs={24} sm={8}>
+                <Form.Item
+                  name="quantity"
                   label="Số lượng tồn kho *"
                   rules={[{ required: true, message: 'Vui lòng nhập số lượng!' }]}
                 >
@@ -449,7 +447,7 @@ const CreateProductPage: React.FC<CreateProductProps> = ({
               </Col>
               <Col xs={24} sm={8}>
                 <Form.Item
-                  name="productPrice"
+                  name="price"
                   label="Giá bán *"
                   rules={[{ required: true, message: 'Vui lòng nhập giá!' }]}
                 >

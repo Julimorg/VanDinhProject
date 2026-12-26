@@ -14,4 +14,6 @@ public interface ColorInternalService {
     List<Color> findColorBySupplierId( String supplierId);
 
     Color getColorById(String colorId);
+
+    List<Color> getAllColors();
 }

@@ -19,7 +19,9 @@ export interface IGetOrderDetailResponse {
 
 export interface IOrderItemDetail {
   orderItemId: string;
-  productName: string; 
+  productId?: string;
+  variantId?: string;
+  productName: string;
   productImage: string[];
   colorName: string;
   productVolume: string;

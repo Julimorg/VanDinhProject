@@ -1,4 +1,3 @@
-// Components/ProductDetailInfo.tsx
 import React from 'react';
 import { Card, Typography, Empty } from 'antd';
 
@@ -11,18 +10,15 @@ interface PaintDetailData {
   colorCode?: string;
   hexCode?: string;
   surfaceType?: string;
-  finishType?: string;
-  volume?: string;
   extraSpecs?: Record<string, ExtraSpecValue>;
 }
 interface ToolDetailData {
   toolType?: string;
-  volume?: string;
+  size?: string;
   extraSpecs?: Record<string, ExtraSpecValue>;
 }
 interface ChemicalDetailData {
   chemicalType?: string;
-  volume?: string;
   extraSpecs?: Record<string, ExtraSpecValue>;
 }
 
@@ -30,6 +26,8 @@ interface ProductDetailInfoProps {
   paintDetail?: PaintDetailData;
   toolDetail?: ToolDetailData;
   chemicalDetail?: ChemicalDetailData;
+  //? Quy cach dong goi thuoc ve ProductVariant (khong phai tung loai detail) - dung chung cho ca 3 loai.
+  packSpec?: string;
 }
 
 const Row: React.FC<{ label: string; value: React.ReactNode; swatch?: string }> = ({ label, value, swatch }) => (
@@ -46,7 +44,7 @@ const Row: React.FC<{ label: string; value: React.ReactNode; swatch?: string }> 
   </div>
 );
 
-const ProductDetailInfo: React.FC<ProductDetailInfoProps> = ({ paintDetail, toolDetail, chemicalDetail }) => {
+const ProductDetailInfo: React.FC<ProductDetailInfoProps> = ({ paintDetail, toolDetail, chemicalDetail, packSpec }) => {
   const hasDetail = paintDetail || toolDetail || chemicalDetail;
   const title = paintDetail ? 'Paint Detail' : toolDetail ? 'Tool Detail' : chemicalDetail ? 'Chemical Detail' : 'Chi tiết';
 
@@ -58,23 +56,19 @@ const ProductDetailInfo: React.FC<ProductDetailInfoProps> = ({ paintDetail, tool
           <Row label="Color Code" value={paintDetail.colorCode} />
           <Row label="HEX Code" value={paintDetail.hexCode} swatch={paintDetail.hexCode} />
           <Row label="Surface Type" value={paintDetail.surfaceType} />
-          <Row label="Volume" value={paintDetail.volume} />
-          {paintDetail.finishType && <Row label="Finish Type" value={paintDetail.finishType} />}
         </>
       )}
       {toolDetail && (
         <>
           <Row label="Tool Type" value={String(toolDetail.toolType)} />
-          <Row label="Volume / Size" value={toolDetail.volume} />
+          <Row label="Size" value={toolDetail.size} />
         </>
       )}
       {chemicalDetail && (
-        <>
-          <Row label="Chemical Type" value={String(chemicalDetail.chemicalType)} />
-          <Row label="Volume" value={chemicalDetail.volume} />
-        </>
+        <Row label="Chemical Type" value={String(chemicalDetail.chemicalType)} />
       )}
-      {!hasDetail && <Empty description="Chưa có thông tin chi tiết" image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+      {packSpec && <Row label="Quy cách đóng gói" value={packSpec} />}
+      {!hasDetail && !packSpec && <Empty description="Chưa có thông tin chi tiết" image={Empty.PRESENTED_IMAGE_SIMPLE} />}
     </Card>
   );
 };

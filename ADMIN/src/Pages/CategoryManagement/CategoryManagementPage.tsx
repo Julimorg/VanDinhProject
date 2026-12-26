@@ -8,6 +8,10 @@ import CreateCategoryModal from './Components/CreateCategoryModal';
 import { useGetAllCategory } from './Hook/useGetCategory';
 import { useDebounce } from '@/Hook/useDebounce';
 import DeleteCategoryModal from './Components/DeleteCategoryModal';
+import { PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
+
+const producTypeLabel = (type?: string) =>
+  PRODUC_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type ?? '—';
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -95,6 +99,14 @@ const CategoryManagementPage: React.FC = () => {
       width: 150,
       render: (text) => <Text strong>{text}</Text>,
       responsive: ['xs', 'sm', 'md', 'lg'],
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'type',
+      key: 'type',
+      width: 120,
+      render: (type: string) => <Text>{producTypeLabel(type)}</Text>,
+      responsive: ['sm', 'md', 'lg'],
     },
     {
       title: 'Mô tả',

@@ -1,21 +1,14 @@
+// Cap nhat so luong ton kho cua 1 variant cu the (khong phai Product).
 export type IUpdateProductQuantityRequest = {
     productQuantity: number,
 }
 
-export type IUpdateProductQuantityResponse  = {
+export type IUpdateProductQuantityResponse = {
+    variantId: string,
     productId: string,
     productName: string,
-    productDescription: string,
-    productImage: File[],
-    productVolume: string,
-    productUnit: string,
-    productCode: string,
-    productQuantity: number,
-    discount?: number,
-    productPrice: number,
-    supplierId: string,
-    colorId: string,
-    categoryId: string,
-    createAt: string,
+    sku: string,
+    quantity: number,
+    price: number,
     updateAt: string,
 }

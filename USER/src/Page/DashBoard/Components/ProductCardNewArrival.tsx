@@ -5,38 +5,23 @@ import {
   Visibility,
   FavoriteBorder,
   Favorite,
-  Add,
-  Remove,
 } from '@mui/icons-material';
-import { message } from 'antd';
 import type { IGetProductNewArrival } from '../../../Interface/Product/IGetProductNewArrival';
-import { useProductCardUtils } from '../../../Hook/useProductCardUltis';
 
 interface ProductCardNewArrivalProps {
   product: IGetProductNewArrival[0];
   onViewDetail: (id: string) => void;
-  onAddToCart: (product: IGetProductNewArrival[0], quantity: number) => void;
 }
 
 const ProductCardNewArrival: React.FC<ProductCardNewArrivalProps> = ({
   product,
   onViewDetail,
-  onAddToCart,
 }) => {
-  const [quantity, setQuantity] = useState(1);
   const [isHovered, setIsHovered] = useState(false);
   const [isWished, setIsWished] = useState(false);
 
-  const utils = useProductCardUtils(product);
   const mainImage = product.productImage?.[0] || 'https://via.placeholder.com/300x300?text=No+Image';
   const formatPrice = (price: number) => price.toLocaleString('vi-VN') + ' ₫';
-  const isLowStock = product.productQuantity < 10 && product.productQuantity > 0;
-
-  const handleQuantity = (value: number) => {
-    const result = utils.validateQuantity(value);
-    setQuantity(result.value);
-    if (result.warning) message.warning(result.warning);
-  };
 
   return (
     <Box
@@ -75,20 +60,6 @@ const ProductCardNewArrival: React.FC<ProductCardNewArrivalProps> = ({
             fontSize: '0.55rem', letterSpacing: '0.12em', height: 16,
             borderRadius: 0, '& .MuiChip-label': { px: 0.75 },
           }} />
-          {isLowStock && (
-            <Chip label="SẮP HẾT" size="small" sx={{
-              bgcolor: '#dc2626', color: 'white', fontWeight: 700,
-              fontSize: '0.5rem', height: 14, borderRadius: 0,
-              '& .MuiChip-label': { px: 0.75 },
-            }} />
-          )}
-          {utils.isOutOfStock && (
-            <Chip label="HẾT HÀNG" size="small" sx={{
-              bgcolor: '#44403c', color: 'white', fontWeight: 700,
-              fontSize: '0.5rem', height: 14, borderRadius: 0,
-              '& .MuiChip-label': { px: 0.75 },
-            }} />
-          )}
         </Box>
 
         {/* Wishlist */}
@@ -142,13 +113,13 @@ const ProductCardNewArrival: React.FC<ProductCardNewArrivalProps> = ({
           {product.productName}
         </Typography>
 
-        {/* Code & volume */}
+        {/* Supplier & category */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Typography sx={{ color: '#a8a29e', fontFamily: 'monospace', fontSize: '0.6rem' }}>
-            {product.productCode}
+          <Typography sx={{ color: '#a8a29e', fontSize: '0.6rem' }} noWrap>
+            {product.supplierName}
           </Typography>
-          <Typography sx={{ color: '#a8a29e', fontFamily: 'monospace', fontSize: '0.6rem' }}>
-            {product.productVolume} {product.productUnit}
+          <Typography sx={{ color: '#a8a29e', fontSize: '0.6rem' }} noWrap>
+            {product.categoryName}
           </Typography>
         </Box>
 
@@ -156,42 +127,13 @@ const ProductCardNewArrival: React.FC<ProductCardNewArrivalProps> = ({
 
         {/* Price */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: 900, color: '#1c1917', fontSize: '0.85rem', lineHeight: 1 }}>
-            {formatPrice(product.productPrice)}
+          <Typography sx={{ color: '#a8a29e', fontSize: '0.55rem', fontWeight: 600 }}>
+            Từ
           </Typography>
-          {isLowStock && (
-            <Typography sx={{ color: '#ef4444', fontSize: '0.55rem', fontWeight: 600 }}>
-              Còn {product.productQuantity}
-            </Typography>
-          )}
+          <Typography sx={{ fontWeight: 900, color: '#1c1917', fontSize: '0.85rem', lineHeight: 1 }}>
+            {formatPrice(product.minPrice)}
+          </Typography>
         </Box>
-
-        {/* Quantity */}
-        {utils.canAddToCart && (
-          <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #e7e5e4', width: 'fit-content' }}>
-            <Box component="button" onClick={() => handleQuantity(quantity - 1)} disabled={quantity <= 1}
-              sx={{
-                px: 0.75, py: 0.4, border: 'none', bgcolor: 'transparent',
-                cursor: quantity <= 1 ? 'not-allowed' : 'pointer',
-                opacity: quantity <= 1 ? 0.3 : 1, display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Remove sx={{ fontSize: '0.6rem' }} />
-            </Box>
-            <Typography sx={{ px: 1, fontWeight: 700, color: '#1c1917', fontSize: '0.7rem', minWidth: 20, textAlign: 'center' }}>
-              {quantity}
-            </Typography>
-            <Box component="button" onClick={() => handleQuantity(quantity + 1)} disabled={quantity >= utils.maxOrderQuantity}
-              sx={{
-                px: 0.75, py: 0.4, border: 'none', bgcolor: 'transparent',
-                cursor: quantity >= utils.maxOrderQuantity ? 'not-allowed' : 'pointer',
-                opacity: quantity >= utils.maxOrderQuantity ? 0.3 : 1, display: 'flex', alignItems: 'center',
-              }}
-            >
-              <Add sx={{ fontSize: '0.6rem' }} />
-            </Box>
-          </Box>
-        )}
 
         {/* Buttons */}
         <Box sx={{ display: 'flex', gap: 0.75, mt: 'auto' }}>
@@ -205,22 +147,19 @@ const ProductCardNewArrival: React.FC<ProductCardNewArrivalProps> = ({
             <Visibility sx={{ fontSize: '0.7rem', color: '#78716c' }} />
           </Box>
 
-          <Box component="button" onClick={() => onAddToCart(product, quantity)} disabled={!utils.canAddToCart}
+          <Box component="button" onClick={() => onViewDetail(product.productId)}
             sx={{
               flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
-              py: 0.75, border: 'none',
-              bgcolor: utils.canAddToCart ? '#1c1917' : '#e7e5e4',
-              cursor: utils.canAddToCart ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s',
-              '&:hover': utils.canAddToCart ? { bgcolor: '#f59e0b' } : {},
+              py: 0.75, border: 'none', bgcolor: '#1c1917', cursor: 'pointer',
+              transition: 'all 0.2s', '&:hover': { bgcolor: '#f59e0b' },
             }}
           >
-            <ShoppingCart sx={{ fontSize: '0.7rem', color: utils.canAddToCart ? 'white' : '#a8a29e' }} />
+            <ShoppingCart sx={{ fontSize: '0.7rem', color: 'white' }} />
             <Typography sx={{
               fontWeight: 700, fontSize: '0.6rem', letterSpacing: '0.06em',
-              textTransform: 'uppercase', color: utils.canAddToCart ? 'white' : '#a8a29e',
+              textTransform: 'uppercase', color: 'white',
             }}>
-              {utils.canAddToCart ? 'Thêm giỏ' : 'Hết hàng'}
+              Chọn mua
             </Typography>
           </Box>
         </Box>

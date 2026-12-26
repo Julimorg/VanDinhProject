@@ -1,15 +1,15 @@
 export type IUpdateOrderItemRequest = {
   orderItems: {
     orderItemId?: string;
-    productId: string;
+    variantId: string;
     quantity: number;
   }[];
 };
 
 export type IUpdateOrderItemResponse = {
   orderItemId: string;
-  productId?: string;
   quantity: number;
   price?: number;
+  productName?: string;
   updateAt: string;
 }[];

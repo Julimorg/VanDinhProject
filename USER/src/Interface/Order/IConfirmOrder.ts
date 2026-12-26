@@ -28,7 +28,10 @@ export type IConfirmOrderResponse = {
 
 export type IOrderItemDetail = {
   orderItemId: string;
-  productName: string; 
+  productId?: string;
+  // Snapshot id cua ProductVariant duoc chon luc dat hang - de tra cuu, khong dung de hien thi truc tiep.
+  variantId?: string;
+  productName: string;
   productPrice: number;
   productImage: string[];
   productCode: string;

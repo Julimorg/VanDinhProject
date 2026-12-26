@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Form, Input, Button, Select, message, InputNumber, Row, Col, Space, Tag } from 'antd';
 import { useCreateOrder } from '../Hook/useCreateOrder';
 import { useGetUserSelections } from '../Hook/useGetUserSelection';
 import { useGetProductSelections } from '../Hook/useGetProductSelection';
+import { useGetProductDetail } from '@/Pages/ProductManagement/Hook/useGetProductDetail';
 import { ICreateOrderRequest } from '@/Interface/Order/ICreateOrder';
+import { formatCurrency } from '@/Utils/ulti';
 
 interface CreateOrderModalProps {
   open: boolean;
@@ -12,10 +14,80 @@ interface CreateOrderModalProps {
   adminUserId: string; // Admin hiện tại
 }
 
+interface OrderItemState {
+  productId: string;
+  variantId?: string;
+  quantity: number;
+}
+
+// Gia/ton kho nam o variant, khong con o GetProductSelectionRes - can chon san pham truoc,
+// roi fetch chi tiet de chon dung bien thê (variant) cu the trong san pham do.
+interface OrderItemRowProps {
+  productId: string;
+  productName: string;
+  quantity: number;
+  variantId?: string;
+  onChange: (productId: string, variantId: string | undefined, quantity: number) => void;
+  onRemove: (productId: string) => void;
+}
+
+const OrderItemRow: React.FC<OrderItemRowProps> = ({
+  productId,
+  productName,
+  quantity,
+  variantId,
+  onChange,
+  onRemove,
+}) => {
+  const { data, isLoading } = useGetProductDetail(productId);
+  const variants = data?.data?.variants ?? [];
+
+  useEffect(() => {
+    if (!variantId && variants.length === 1) {
+      onChange(productId, variants[0].variantId, quantity);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variants.length]);
+
+  return (
+    <Col span={24}>
+      <Space align="center" className="w-full" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Tag>{productName}</Tag>
+          <Select
+            placeholder="Chọn biến thể"
+            loading={isLoading}
+            style={{ minWidth: 240 }}
+            value={variantId}
+            onChange={(v) => onChange(productId, v, quantity)}
+            options={variants.map((v) => ({
+              value: v.variantId,
+              label: `${v.variantLabel || v.sku} — ${formatCurrency(v.price)} (còn ${v.quantity})`,
+            }))}
+            notFoundContent={isLoading ? 'Đang tải...' : 'Không có biến thể'}
+          />
+          <Button type="link" onClick={() => onRemove(productId)} style={{ padding: 0 }}>
+            Xóa
+          </Button>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span>Số lượng:</span>
+          <InputNumber
+            min={1}
+            value={quantity}
+            onChange={(v) => onChange(productId, variantId, Math.max(1, v ?? 1))}
+            style={{ width: 120 }}
+          />
+        </div>
+      </Space>
+    </Col>
+  );
+};
+
 const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSuccess, adminUserId }) => {
   const [form] = Form.useForm();
 
-  const [orderItems, setOrderItems] = useState<{ productId: string; quantity: number }[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemState[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
 
   const { mutate: createOrder, isPending } = useCreateOrder({
@@ -51,10 +123,9 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
     setOrderItems(updated);
   };
 
-  const handleQuantityChange = (productId: string, qty: number | null) => {
-    const safeQty = Math.max(1, qty ?? 1);
+  const handleItemChange = (productId: string, variantId: string | undefined, quantity: number) => {
     setOrderItems((prev) =>
-      prev.map((it) => (it.productId === productId ? { ...it, quantity: safeQty } : it))
+      prev.map((it) => (it.productId === productId ? { ...it, variantId, quantity } : it))
     );
   };
 
@@ -74,12 +145,18 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
       return;
     }
 
+    const missingVariant = orderItems.some((it) => !it.variantId);
+    if (missingVariant) {
+      message.error('Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm!');
+      return;
+    }
+
     const requestBody: ICreateOrderRequest = {
       id: values.userId,
       shipAddress: values.shipAddress,
       paymentMethod: values.paymentMethod,
       orderItems: orderItems.map((it) => ({
-        productId: it.productId,
+        variantId: it.variantId as string,
         quantity: it.quantity,
       })),
     };
@@ -103,6 +180,7 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
       }}
       footer={null}
       destroyOnClose
+      width={700}
     >
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Form.Item
@@ -144,25 +222,15 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
           <div style={{ marginBottom: 12 }}>
             <Row gutter={[8, 8]}>
               {orderItems.map((it) => (
-                <Col span={24} key={it.productId}>
-                  <Space align="center" className="w-full" style={{ justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <Tag>{productMap.get(it.productId) ?? it.productId}</Tag>
-                      <Button type="link" onClick={() => handleRemoveProduct(it.productId)} style={{ padding: 0 }}>
-                        Xóa
-                      </Button>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <span>Số lượng:</span>
-                      <InputNumber
-                        min={1}
-                        value={it.quantity}
-                        onChange={(v) => handleQuantityChange(it.productId, v)}
-                        style={{ width: 120 }}
-                      />
-                    </div>
-                  </Space>
-                </Col>
+                <OrderItemRow
+                  key={it.productId}
+                  productId={it.productId}
+                  productName={productMap.get(it.productId) ?? it.productId}
+                  quantity={it.quantity}
+                  variantId={it.variantId}
+                  onChange={handleItemChange}
+                  onRemove={handleRemoveProduct}
+                />
               ))}
             </Row>
           </div>

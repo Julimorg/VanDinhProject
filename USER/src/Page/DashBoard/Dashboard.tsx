@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { message } from 'antd';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGetProductNewArrival } from './Hooks/useGetProductNewArrival';
 import { useAuthStore } from '../../Middleware/useAuthStoreWithLocal';
 import { useCartStore } from '../../Middleware/useCartStore';
 import { useGetAllCarts } from '../CartPage/Hook/useGetAllCarts';
-import { useAddProductToCart } from '../ProductPage/Hook/useAddProductToCart';
-import type { IGetProductNewArrival } from '../../Interface/Product/IGetProductNewArrival';
 import BannerCarousel from './Components/BannerCarousel';
 import ProductCardNewArrival from './Components/ProductCardNewArrival';
-import AddToCartModal from '../ProductPage/Components/AddToCartModel';
 import { Box, Container, Typography } from '@mui/material';
 import ProductSkeletonLoading from './Components/ProductSkeletonLoading';
 import Grid from '@mui/material/Grid';
@@ -20,7 +16,7 @@ const Dashboard: React.FC = () => {
   const newProducts = data?.data ?? [];
 
   const { id: userId } = useAuthStore();
-  const { data: cartData, refetch: refetchCart } = useGetAllCarts(userId ?? '');
+  const { data: cartData } = useGetAllCarts(userId ?? '');
   const setCartCount = useCartStore((state) => state.setCartCount);
 
   useEffect(() => {
@@ -33,36 +29,8 @@ const Dashboard: React.FC = () => {
     }
   }, [cartData, setCartCount]);
 
-  const addProductToCartMutation = useAddProductToCart(userId ?? '');
-
-  const [addingProduct, setAddingProduct] = useState<{
-    visible: boolean;
-    productName?: string;
-    status: 'loading' | 'success';
-  }>({ visible: false, status: 'loading' });
-
-  const handleAddToCart = (product: IGetProductNewArrival[0], quantity: number) => {
-    if (!userId) {
-      message.error('Vui lòng đăng nhập để thêm vào giỏ hàng!');
-      return;
-    }
-    setAddingProduct({ visible: true, productName: product.productName, status: 'loading' });
-    addProductToCartMutation.mutate(
-      { productId: product.productId, quantity },
-      {
-        onSuccess: () => {
-          setAddingProduct((prev) => ({ ...prev, status: 'success' }));
-          refetchCart();
-          setTimeout(() => setAddingProduct({ visible: false, status: 'loading' }), 1000);
-        },
-        onError: (err) => {
-          setAddingProduct({ visible: false, status: 'loading' });
-          message.error(`Thêm thất bại: ${err.message || 'Lỗi không xác định'}`);
-        },
-      }
-    );
-  };
-
+  // Du lieu "san pham moi" chi tra ve minPrice tong hop qua cac variant, khong du de them vao
+  // gio hang truc tiep tu day - xem chi tiet de chon variant cu the roi moi mua.
   const handleViewDetail = (productId: string) => navigate(`/products/${productId}`);
 
   return (
@@ -155,19 +123,12 @@ const Dashboard: React.FC = () => {
                 <ProductCardNewArrival
                   product={product}
                   onViewDetail={handleViewDetail}
-                  onAddToCart={handleAddToCart}
                 />
               </Grid>
             ))}
           </Grid>
         )}
       </Container>
-
-      <AddToCartModal
-        visible={addingProduct.visible}
-        productName={addingProduct.productName}
-        status={addingProduct.status}
-      />
     </Box>
   );
 };

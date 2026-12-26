@@ -1,43 +1,24 @@
-import { IChemicalDetail } from "./IProductType/IChemicalDetail";
-import { IPaintDetail } from "./IProductType/IPaintDetailt";
-import { IToolDetail } from "./IProductType/IToolDetail";
+import { ProducType } from './ProducType';
+import { IProductVariantRes } from './IProductVariant';
 
 export type IGetProductDetailResponse = {
    productId: string,
-   
-   productName: string,
-   
-   productDescription: string,
-   
-   productImage: string[],
-   
-   productVolume: string,
-   
-   productUnit: string,
-   
-   productCode: string,
 
-   productType: string,
-   
-   productQuantity: number,
-   
-   discount: number,
-   
-   productPrice: number,
-   
+   productName: string,
+
+   productDescription: string,
+
+   productType: ProducType,
+
+   productImage: string[],
+
    supplierName: string,
-   
-   colorName: string,
-   
+
    categoryName: string,
 
-   toolDetail: IToolDetail | null,
-   
-   paintDetail: IPaintDetail | null,
+   variants: IProductVariantRes[],
 
-   chemicalDetail: IChemicalDetail | null,
-   
    createAt: string,
-   
+
    updateAt: string,
 }

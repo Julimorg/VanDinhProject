@@ -1,10 +1,8 @@
 export type IChemicalDetail = {
 
-    productId: string,
-    
-    chemicalType: string;
+    variantId: string,
 
-    volume: string;
+    chemicalType: string;
 
     extraSpecs: Record<string, string | number | boolean | null>;
 }

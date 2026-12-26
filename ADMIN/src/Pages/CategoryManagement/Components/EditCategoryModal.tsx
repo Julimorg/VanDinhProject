@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Input, Upload, Button } from 'antd';
+import { Modal, Form, Input, Upload, Button, Select } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { UploadFile, UploadProps } from 'antd/es/upload';
 import { useUpdateCategory } from '../Hook/useEditCategory';
 import type { IUpdateCategoryRequest } from '@/Interface/Category/IUpdateCategory';
 import { useUploadImgFile } from '@/Hook/useUploadImgFile';
 import { toast } from 'react-toastify';
+import { PRODUC_TYPE_OPTIONS, ProducType } from '@/Interface/Product/ProducType';
 
 type FormValues = {
   categoryName: string;
   categoryDescription: string;
+  type?: ProducType;
 };
 
 interface EditCategoryModalProps {
@@ -19,6 +21,7 @@ interface EditCategoryModalProps {
     categoryName: string;
     categoryDescription: string;
     categoryImage: string;
+    type?: ProducType;
   } | null;
   onCancel: () => void;
   onSuccess?: () => void;
@@ -61,6 +64,7 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
       form.setFieldsValue({
         categoryName: initialData.categoryName,
         categoryDescription: initialData.categoryDescription,
+        type: initialData.type,
       });
 
       if (initialData.categoryImage) {
@@ -100,6 +104,7 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
   const body: IUpdateCategoryRequest = {
     categoryName: values.categoryName,
     categoryDescription: values.categoryDescription,
+    type: values.type,
   };
 
   if (newFile && newFile instanceof File) {
@@ -145,6 +150,14 @@ const EditCategoryModal: React.FC<EditCategoryModalProps> = ({
             showCount
             maxLength={500}
           />
+        </Form.Item>
+
+        <Form.Item
+          label="Loại danh mục"
+          name="type"
+          tooltip="Chỉ đổi được khi danh mục chưa có sản phẩm nào — nếu không server sẽ từ chối."
+        >
+          <Select placeholder="Chọn loại danh mục" options={PRODUC_TYPE_OPTIONS} size="large" />
         </Form.Item>
 
         <Form.Item label="Ảnh danh mục">

@@ -115,6 +115,7 @@ public class ExcelImportService {
             Sheet dataSheet = workbook.createSheet(importable.getSheetName());
             buildDataSheet(workbook, dataSheet, columns);
             buildInstructionSheet(workbook, columns);
+            importable.addReferenceSheets(workbook);
 
             workbook.setActiveSheet(0);
             workbook.write(out);
@@ -181,7 +182,7 @@ public class ExcelImportService {
 
             DataValidationConstraint constraint = validationHelper
                     .createExplicitListConstraint(options.toArray(new String[0]));
-            CellRangeAddressList range = new CellRangeAddressList(2, 200, i, i);
+            CellRangeAddressList range = new CellRangeAddressList(2, 2000, i, i);
             DataValidation validation = validationHelper.createValidation(constraint, range);
             validation.setShowErrorBox(true);
             validation.createErrorBox("Giá trị không hợp lệ",
@@ -203,7 +204,7 @@ public class ExcelImportService {
         wrapStyle.setVerticalAlignment(VerticalAlignment.TOP);
 
         Row header = sheet.createRow(0);
-        String[] cols = {"Cột", "Bắt buộc", "Ghi chú", "Giá trị mẫu"};
+        String[] cols = {"Cột", "Bắt buộc", "Ghi chú", "Giá trị mẫu", "Giá trị cho phép (dropdown)"};
         for (int i = 0; i < cols.length; i++) {
             Cell c = header.createCell(i);
             c.setCellValue(cols[i]);
@@ -221,12 +222,18 @@ public class ExcelImportService {
             noteCell.setCellStyle(wrapStyle);
 
             row.createCell(3).setCellValue(col.getSample() != null ? col.getSample() : "");
+
+            Cell optionsCell = row.createCell(4);
+            List<String> options = col.getOptions();
+            optionsCell.setCellValue(options == null || options.isEmpty() ? "" : String.join(", ", options));
+            optionsCell.setCellStyle(wrapStyle);
         }
 
         sheet.setColumnWidth(0, 30 * 256);
         sheet.setColumnWidth(1, 18 * 256);
         sheet.setColumnWidth(2, 60 * 256);
         sheet.setColumnWidth(3, 25 * 256);
+        sheet.setColumnWidth(4, 60 * 256);
     }
 
     //* ============================ STYLE HELPERS ============================

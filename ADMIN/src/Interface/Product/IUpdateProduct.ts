@@ -1,48 +1,20 @@
+// Cap nhat Product o muc "product line" (ten, mo ta, nha cung cap, danh muc, hinh anh).
+// Gia/ton kho/SKU/trang thai gio nam o variant - dung IUpdateProductVariantRequest.
 export type IUpdateProductRequest = {
   productName: string;
-  productDescription: string;
-  productImage: File[];
-  productVolume: string;
-  productUnit: string;
-  productCode: string;
-  productType: string;
-  productQuantity: number;
-  discount?: number;
-  productPrice: number;
+  productDescription?: string;
+  productImage?: File[];
   supplierId: string;
-  categoryId: string;
-
-  // PAINT
-  colorId?: string;
-  surfaceType?: string;
-  volume?: string;
-
-  // TOOL
-  toolType?: string;
-  toolSize?: string;
-
-  // CHEMICAL
-  chemicalType?: string;
-  chemicalVolume?: string;
-
-
-   extraSpecs?: string;
+  categoryId?: string;
 };
 
-export type IUpdateProductResponse  = {
-    productId: string,
-    productName: string,
-    productDescription: string,
-    productImage: File[],
-    productVolume: string,
-    productUnit: string,
-    productCode: string,
-    productQuantity: number,
-    discount?: number,
-    productPrice: number,
-    supplierId: string,
-    colorId: string,
-    categoryId: string,
-    createAt: string,
-    updateAt: string,
-}
+export type IUpdateProductResponse = {
+  productId: string;
+  productName: string;
+  productDescription: string;
+  productImage: string[];
+  supplierName: string;
+  categoryName: string;
+  createAt: string;
+  updateAt: string;
+};

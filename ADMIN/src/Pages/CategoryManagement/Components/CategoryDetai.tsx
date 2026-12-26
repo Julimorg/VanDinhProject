@@ -3,6 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Typography, Image, Spin, Row, Col, Button, Grid, Space, Divider } from 'antd';
 import { ArrowLeftOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useGetCategoryDetail } from '../Hook/useGetCategoryDetail';
+import { PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
+
+const producTypeLabel = (type?: string) =>
+  PRODUC_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type ?? '—';
 
 const { Title, Text, Paragraph } = Typography;
 const { useBreakpoint } = Grid;
@@ -114,6 +118,9 @@ const CategoryDetail: React.FC = () => {
               >
                 <Text strong>ID: </Text>
                 <Text copyable>{category.categoryId}</Text>
+
+                <Text strong>Loại danh mục: </Text>
+                <Text>{producTypeLabel(category.type)}</Text>
 
                 <Text strong>
                   <CalendarOutlined /> Ngày tạo:

@@ -44,6 +44,12 @@ public class CategoryInternalServiceImpl implements CategoryInternalService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Category> getAllCategories() {
+        return categoryRepository.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<CategoryIndexData> fetchCategoriesForIndex() {
         return categoryRepository.findAll()
                 .stream()

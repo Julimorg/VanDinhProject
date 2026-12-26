@@ -11,4 +11,6 @@ public interface CategoryInternalService {
     Category getCategory(String categoryId);
 
     List<CategoryIndexData> fetchCategoriesForIndex();
+
+    List<Category> getAllCategories();
 }

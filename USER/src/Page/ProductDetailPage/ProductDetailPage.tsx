@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/Middleware/useAuthStoreWithLocal";
 import { useCartStore } from "@/Middleware/useCartStore";
-import { message, Spin, Button, Row, Col } from "antd";
+import { message, Spin, Button, Row, Col, Radio } from "antd";
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -26,15 +26,27 @@ const ProductDetailPage: React.FC = () => {
 
   const [quantity, setQuantity] = React.useState(1);
   const [previewImage, setPreviewImage] = React.useState('');
+  const [selectedVariantId, setSelectedVariantId] = React.useState<string>();
 
   const product = data?.data as unknown as PublicProductDetail | undefined;
 
+  //? 1 product line co the co nhieu variant (vd Base A - 5L, Base A - 18L) - gia/ton kho that
+  //? luon thuoc ve variant duoc chon, khong phai cua ca product line.
+  const selectedVariant = React.useMemo(() => {
+    if (!product?.variants?.length) return undefined;
+    return product.variants.find((v) => v.variantId === selectedVariantId) ?? product.variants[0];
+  }, [product, selectedVariantId]);
+
+  React.useEffect(() => {
+    setQuantity(1);
+  }, [selectedVariant?.variantId]);
+
   const handleAddToCart = () => {
     if (!userId) return message.error('Vui lòng đăng nhập!');
-    if (!product) return;
+    if (!product || !selectedVariant) return;
 
     addCartMutation.mutate(
-      { productId: product.productId, quantity },
+      { variantId: selectedVariant.variantId, quantity },
       {
         onSuccess: () => {
           toast.success(`${product.productName} đã thêm vào giỏ!`);
@@ -53,7 +65,7 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
-  if (isError || !product) {
+  if (isError || !product || !selectedVariant) {
     return (
       <div className="text-center py-20 px-4">
         <Button type="primary" size="large" onClick={() => navigate('/products')}>
@@ -63,8 +75,8 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
-  const isOutOfStock = product.productQuantity === 0;
-  const activeDetail = product.paintDetail || product.toolDetail || product.chemicalDetail;
+  const isOutOfStock = selectedVariant.quantity === 0 || selectedVariant.status === 'ARCHIVED';
+  const activeDetail = selectedVariant.paintDetail || selectedVariant.toolDetail || selectedVariant.chemicalDetail;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -87,23 +99,40 @@ const ProductDetailPage: React.FC = () => {
               <ProductOverviewInfo
                 productName={product.productName}
                 supplierName={product.supplierName}
-                productPrice={product.productPrice}
-                productQuantity={product.productQuantity}
-                productCode={product.productCode}
+                productPrice={selectedVariant.price}
+                productQuantity={selectedVariant.quantity}
+                productCode={selectedVariant.sku}
                 categoryName={product.categoryName}
-                productVolume={product.paintDetail?.volume || product.productVolume}
-                productUnit={product.productUnit}
-                discount={product.discount}
-                soldCount={product.soldCount}
-                colorName={product.paintDetail?.colorName || product.colorName}
-                colorCode={product.paintDetail?.hexCode || product.colorCode}
+                productVolume={selectedVariant.packSpec}
+                productUnit={selectedVariant.unit}
+                discount={selectedVariant.discount}
+                colorName={selectedVariant.paintDetail?.colorName}
+                colorCode={selectedVariant.paintDetail?.hexCode}
               />
+
+              {product.variants.length > 1 && (
+                <div className="mt-4 sm:mt-5">
+                  <span className="text-sm font-medium text-gray-700 block mb-2">Phân loại:</span>
+                  <Radio.Group
+                    value={selectedVariant.variantId}
+                    onChange={(e) => setSelectedVariantId(e.target.value)}
+                    optionType="button"
+                    buttonStyle="solid"
+                  >
+                    {product.variants.map((variant) => (
+                      <Radio.Button key={variant.variantId} value={variant.variantId} disabled={variant.status === 'ARCHIVED'}>
+                        {variant.variantLabel || variant.packSpec || variant.sku}
+                      </Radio.Button>
+                    ))}
+                  </Radio.Group>
+                </div>
+              )}
 
               <div className="mt-5 sm:mt-6">
                 <ProductActions
                   quantity={quantity}
                   setQuantity={setQuantity}
-                  productQuantity={product.productQuantity}
+                  productQuantity={selectedVariant.quantity}
                   isOutOfStock={isOutOfStock}
                   onAddToCart={handleAddToCart}
                   isPending={addCartMutation.isPending}
@@ -120,16 +149,17 @@ const ProductDetailPage: React.FC = () => {
           </Col>
           <Col xs={24} md={12} lg={8}>
             <ProductDetailInfo
-              paintDetail={product.paintDetail}
-              toolDetail={product.toolDetail}
-              chemicalDetail={product.chemicalDetail}
+              paintDetail={selectedVariant.paintDetail}
+              toolDetail={selectedVariant.toolDetail}
+              chemicalDetail={selectedVariant.chemicalDetail}
+              packSpec={selectedVariant.packSpec}
             />
           </Col>
           <Col xs={24} md={24} lg={8}>
             <ProductSupplierInfo
               supplierName={product.supplierName}
               categoryName={product.categoryName}
-              productQuantity={product.productQuantity}
+              productQuantity={selectedVariant.quantity}
               createAt={product.createAt}
               updateAt={product.updateAt}
             />

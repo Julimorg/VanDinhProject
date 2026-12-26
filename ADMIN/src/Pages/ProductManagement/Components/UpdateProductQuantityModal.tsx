@@ -1,36 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Form, InputNumber, Button, Space } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
-import type { IGetAllProductResponse } from '@/Interface/Product/IGetAllProducts';
+import type { IProductVariantRes } from '@/Interface/Product/IProductVariant';
 import { useUpdateProductQuantity } from '../Hook/useUpdateProductQuantity';
 import { toast } from 'react-toastify';
 
 interface EditQuantityModalProps {
     visible: boolean;
     onCancel: () => void;
-    product: IGetAllProductResponse | null;
+    // San pham khong con co 1 so luong duy nhat - sua so luong o tung variant cu the.
+    variant: IProductVariantRes | null;
+    productName?: string;
     onSuccess: () => void;
 }
 
 const UpdateProductQuantityModal: React.FC<EditQuantityModalProps> = ({
     visible,
     onCancel,
-    product,
+    variant,
+    productName,
     onSuccess,
 }) => {
     const [form] = Form.useForm();
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (visible && product) {
+        if (visible && variant) {
             form.setFieldsValue({
-                quantity: product.productQuantity,
+                quantity: variant.quantity,
             });
         }
-    }, [visible, product, form]);
+    }, [visible, variant, form]);
 
     const { mutate: updateQuantity } = useUpdateProductQuantity(
-        product?.productId ?? '',
+        variant?.variantId ?? '',
         {
             onSuccess: () => {
                 setLoading(false);
@@ -46,7 +49,7 @@ const UpdateProductQuantityModal: React.FC<EditQuantityModalProps> = ({
     );
 
     const handleSubmit = (values: { quantity: number }) => {
-        if (!product) {
+        if (!variant) {
             return;
         }
 
@@ -67,7 +70,7 @@ const UpdateProductQuantityModal: React.FC<EditQuantityModalProps> = ({
             title={
                 <Space>
                     <EditOutlined />
-                    <span>Chỉnh sửa số lượng sản phẩm</span>
+                    <span>Chỉnh sửa số lượng biến thể</span>
                 </Space>
             }
             open={visible}
@@ -78,9 +81,12 @@ const UpdateProductQuantityModal: React.FC<EditQuantityModalProps> = ({
         >
             <div className="mb-4 p-3 bg-gray-50 rounded">
                 <p className="text-sm text-gray-600 mb-1">Sản phẩm:</p>
-                <p className="font-semibold text-base">{product?.productName}</p>
+                <p className="font-semibold text-base">{productName}</p>
                 <p className="text-sm text-gray-500 mt-1">
-                    Số lượng hiện tại: <span className="font-medium">{product?.productQuantity}</span>
+                    Biến thể: <span className="font-medium">{variant?.variantLabel || variant?.sku}</span>
+                </p>
+                <p className="text-sm text-gray-500 mt-1">
+                    Số lượng hiện tại: <span className="font-medium">{variant?.quantity}</span>
                 </p>
             </div>
 

@@ -40,6 +40,12 @@ public class SupplierInternalServiceImpl implements SupplierInternalService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Supplier> getAllSuppliers() {
+        return supplierRepository.findAll();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<SupplierIndexData> fetchSuppliersForIndex() {
         return supplierRepository.findAll()
                 .stream()

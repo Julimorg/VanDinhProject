@@ -1,11 +1,10 @@
 import type { TypeDetailBase } from './IProductTypes';
 
 export interface PaintDetailData extends TypeDetailBase {
-  productId?: string;
+  variantId?: string;
+  colorId?: string;
   colorName?: string;
   colorCode?: string;
   hexCode?: string;
   surfaceType?: string;
-  finishType?: string;
-  volume?: string;
 }

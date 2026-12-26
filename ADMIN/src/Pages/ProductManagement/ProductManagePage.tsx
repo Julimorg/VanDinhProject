@@ -27,7 +27,6 @@ import {
   FilterOutlined,
   EyeOutlined,
   DeleteOutlined,
-  EditOutlined,
   DownloadOutlined,
   UploadOutlined,
   BgColorsOutlined,
@@ -39,7 +38,6 @@ import { useDebounce } from '@/Hook/useDebounce';
 import { useGetAllProducts } from './Hook/useGetAllProducts';
 import { formatCurrency } from '@/Utils/ulti';
 import ConfirmDeleteModal from './Components/DeleteProductModal';
-import UpdateProductQuantityModal from './Components/UpdateProductQuantityModal';
 import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import {
   useImportProductExcel,
@@ -48,18 +46,20 @@ import {
 } from './Hook/useImportProductExcel';
 const { Title, Text } = Typography;
 
-// Enum cố định — khớp với productType bên BE (Product entity)
+// Enum cố định — khớp với ProducType bên BE (suy ra từ category, không còn client tự chọn ở Product)
 const PRODUCT_TYPE_FILTER_OPTIONS = [
   { value: 'Tất cả', label: 'Tất cả loại' },
   { value: 'PAINT', label: 'Sơn' },
   { value: 'TOOL', label: 'Dụng cụ' },
   { value: 'CHEMICAL', label: 'Hóa chất' },
+  { value: 'OTHER', label: 'Khác' },
 ];
 
 const PRODUCT_TYPE_TAG_MAP: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   PAINT: { label: 'Sơn', color: 'purple', icon: <BgColorsOutlined /> },
   TOOL: { label: 'Dụng cụ', color: 'blue', icon: <ToolOutlined /> },
   CHEMICAL: { label: 'Hóa chất', color: 'green', icon: <ExperimentOutlined /> },
+  OTHER: { label: 'Khác', color: 'default', icon: null },
 };
 
 const ProductList: React.FC = () => {
@@ -149,10 +149,6 @@ const ProductList: React.FC = () => {
     }
   }, [products]);
 
-  //modal sửa số lượng
-  const [editQuantityModal, setEditQuantityModal] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<IGetAllProductResponse | null>(null);
-
   const columns: ColumnsType<IGetAllProductResponse> = [
     {
       title: 'ID',
@@ -160,14 +156,6 @@ const ProductList: React.FC = () => {
       key: 'productId',
       width: 140,
       ellipsis: true,
-    },
-    {
-      title: 'Mã SP',
-      dataIndex: 'productCode',
-      key: 'productCode',
-      width: 130,
-      render: (code: string) =>
-        code ? <Text code>{code}</Text> : <Text type="secondary">N/A</Text>,
     },
     {
       title: 'Tên sản phẩm',
@@ -222,36 +210,36 @@ const ProductList: React.FC = () => {
       },
     },
     {
-      title: 'Dung lượng',
-      dataIndex: 'productVolume',
-      key: 'productVolume',
-      width: 120,
+      title: 'Số biến thể',
+      dataIndex: 'variantCount',
+      key: 'variantCount',
+      width: 110,
+      render: (count: number) => (
+        <Tag color="geekblue" style={{ fontSize: 14, padding: '2px 10px' }}>
+          {count}
+        </Tag>
+      ),
     },
     {
-      title: 'Đơn vị',
-      dataIndex: 'productUnit',
-      key: 'productUnit',
-      width: 100,
-    },
-    {
-      title: 'Số lượng',
-      dataIndex: 'productQuantity',
-      key: 'productQuantity',
+      title: 'Tồn kho',
+      dataIndex: 'totalQuantity',
+      key: 'totalQuantity',
       width: 110,
       render: (qty: number) => (
-        <Tag color="blue" style={{ fontSize: 14, padding: '2px 10px' }}>
+        <Tag color={qty > 0 ? 'blue' : 'red'} style={{ fontSize: 14, padding: '2px 10px' }}>
           {qty}
         </Tag>
       ),
     },
     {
-      title: 'Giá',
-      dataIndex: 'productPrice',
-      key: 'productPrice',
-      width: 140,
-      render: (price: number) => (
+      title: 'Khoảng giá',
+      key: 'priceRange',
+      width: 180,
+      render: (_, record) => (
         <Text strong style={{ fontSize: 15 }}>
-          {formatCurrency(price)}
+          {record.minPrice === record.maxPrice
+            ? formatCurrency(record.minPrice)
+            : `${formatCurrency(record.minPrice)} - ${formatCurrency(record.maxPrice)}`}
         </Text>
       ),
     },
@@ -260,12 +248,6 @@ const ProductList: React.FC = () => {
       dataIndex: 'supplierName',
       key: 'supplierName',
       width: 150,
-    },
-    {
-      title: 'Màu sắc',
-      dataIndex: 'colorName',
-      key: 'colorName',
-      width: 110,
     },
     {
       title: 'Danh mục',
@@ -292,7 +274,7 @@ const ProductList: React.FC = () => {
     {
       title: 'Hành động',
       key: 'actions',
-      width: 340,
+      width: 240,
       render: (_: any, record: IGetAllProductResponse) => (
         <Space size="small">
           <Button
@@ -301,19 +283,7 @@ const ProductList: React.FC = () => {
             icon={<EyeOutlined />}
             onClick={() => navigate(`/products/product-detail/${record.productId}`)}
           >
-            Xem
-          </Button>
-
-          <Button
-            type="link"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => {
-              setSelectedProduct(record);
-              setEditQuantityModal(true);
-            }}
-          >
-            Chỉnh sửa số lượng
+            Xem / Biến thể
           </Button>
 
           <Button
@@ -559,21 +529,6 @@ const ProductList: React.FC = () => {
         productId={productToDelete?.productId || ''}
         productName={productToDelete?.productName || ''}
         onSuccess={refetch}
-      />
-
-      {/* Modal chỉnh số lượng sản phẩm */}
-      <UpdateProductQuantityModal
-        visible={editQuantityModal}
-        product={selectedProduct}
-        onCancel={() => {
-          setEditQuantityModal(false);
-          setSelectedProduct(null);
-        }}
-        onSuccess={() => {
-          setEditQuantityModal(false);
-          setSelectedProduct(null);
-          refetch();
-        }}
       />
 
       {/* Modal hiển thị chi tiết lỗi import Excel */}

@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Dropdown, Empty, Menu, message, Pagination } from 'antd';
+import { Dropdown, Empty, Menu, Pagination } from 'antd';
 import {
   CloseOutlined,
   FilterOutlined,
@@ -13,11 +13,9 @@ import {
 
 import { useGetAllCarts } from '../CartPage/Hook/useGetAllCarts';
 import { useCartStore } from '../../Middleware/useCartStore';
-import { useAddProductToCart } from './Hook/useAddProductToCart';
 import { useGetSupplierSelections } from './Hook/useGetSupplierSelection';
 import { useGetCategorySelection } from './Hook/useGetCategorySelection';
 import { useGetAllProducts } from './Hook/useGetAllProducts';
-import type { IGetAllProductResponse } from '../../Interface/Product/IGetAllProducts';
 
 import ProductGridCard from './Components/ProductGridCard';
 import ProductListCard from './Components/ProductListCard';
@@ -26,7 +24,6 @@ import { ProductSkeletonGrid } from './Components/ProductSkeletonGrid';
 import { ProductSkeletonList } from './Components/ProductSkeletonList';
 import type { IGetSupplierSelectionResponse } from '../../Interface/Supplier/IGetSupplierSelection';
 import type { IGetCategorySelectionResponse } from '../../Interface/Category/IGetCategorySelection';
-import AddToCartModal from './Components/AddToCartModel';
 import { useAuthStore } from '../../Middleware/useAuthStoreWithLocal';
 
 const pageSize = 12;
@@ -48,7 +45,7 @@ const ProductsPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const { id: userId } = useAuthStore();
-  const { data: cartData, refetch: refetchCart } = useGetAllCarts(userId ?? '');
+  const { data: cartData } = useGetAllCarts(userId ?? '');
   const setCartCount = useCartStore((state) => state.setCartCount);
 
   useEffect(() => {
@@ -57,8 +54,6 @@ const ProductsPage: React.FC = () => {
       setCartCount(count);
     }
   }, [cartData, setCartCount]);
-
-  const addProductToCartMutation = useAddProductToCart(userId ?? '');
 
   const { data: supplierData, refetch: refetchSupplier, isLoading: loadingSupplier } = useGetSupplierSelections();
   const { data: categoryData, refetch: refetchCategory, isLoading: loadingCategory } = useGetCategorySelection();
@@ -71,11 +66,10 @@ const ProductsPage: React.FC = () => {
     size: pageSize,
     sort: (() => {
       switch (filters.sortBy) {
-        case 'price-asc': return 'productPrice,asc';
-        case 'price-desc': return 'productPrice,desc';
+        // Gia/ton kho gio nam o ProductVariant, khong con la property truc tiep cua Product nua
+        // nen khong the sort bang Pageable Sort don gian - chi con sort theo ten/ngay tao.
         case 'name-asc': return 'productName,asc';
         case 'name-desc': return 'productName,desc';
-        case 'stock-desc': return 'productQuantity,desc';
         default: return 'createAt,desc';
       }
     })(),
@@ -130,57 +124,9 @@ const ProductsPage: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Danh sach chi tra ve gia/ton kho tong hop qua nhieu variant - khong du de them vao gio hang
+  // truc tiep tu day nua, nen "Chọn mua" tren card chi dieu huong sang trang chi tiet de chon variant.
   const handleViewDetail = (productId: string) => navigate(`/products/${productId}`);
-
-  const [addingProduct, setAddingProduct] = useState<{
-    visible: boolean;
-    productName?: string;
-    status: 'loading' | 'success';
-  }>({
-    visible: false,
-    status: 'loading',
-  });
-
-  const handleAddToCart = (product: IGetAllProductResponse, quantity: number) => {
-    if (!userId) {
-      message.error('Vui lòng đăng nhập để thêm vào giỏ hàng!');
-      return;
-    }
-
-    setAddingProduct({
-      visible: true,
-      productName: product.productName,
-      status: 'loading',
-    });
-
-    addProductToCartMutation.mutate(
-      { productId: product.productId, quantity },
-      {
-        onSuccess: () => {
-          //toast.success(`${product.productName} đã được thêm vào giỏ!`);
-          setAddingProduct((prev) => ({
-            ...prev,
-            status: 'success',
-          }));
-          refetchCart();
-
-          setTimeout(() => {
-            setAddingProduct({
-              visible: false,
-              status: 'loading',
-            });
-          }, 1000);
-        },
-        onError: (err) => {
-          setAddingProduct({
-            visible: false,
-            status: 'loading',
-          })
-          message.error(`Thêm thất bại: ${err.message || 'Lỗi không xác định'}`);
-        }
-      }
-    );
-  };
 
   // Active filters display
   const getActiveFilterNames = () => {
@@ -189,11 +135,8 @@ const ProductsPage: React.FC = () => {
     if (filters.supplier) names.push(filters.supplier);
     if (filters.sortBy !== 'default') {
       const labels: Record<string, string> = {
-        'price-asc': 'Giá tăng dần',
-        'price-desc': 'Giá giảm dần',
         'name-asc': 'Tên A-Z',
         'name-desc': 'Tên Z-A',
-        'stock-desc': 'Tồn kho cao',
       };
       names.push(labels[filters.sortBy]);
     }
@@ -257,11 +200,8 @@ const ProductsPage: React.FC = () => {
 
       <Menu.SubMenu key="sortBy" title={<><SortAscendingOutlined /> Sắp xếp</>}>
         <Menu.Item key="sortBy-default">Mới nhất</Menu.Item>
-        <Menu.Item key="sortBy-price-asc">Giá: Thấp → Cao</Menu.Item>
-        <Menu.Item key="sortBy-price-desc">Giá: Cao → Thấp</Menu.Item>
         <Menu.Item key="sortBy-name-asc">Tên: A → Z</Menu.Item>
         <Menu.Item key="sortBy-name-desc">Tên: Z → A</Menu.Item>
-        <Menu.Item key="sortBy-stock-desc">Tồn kho nhiều nhất</Menu.Item>
       </Menu.SubMenu>
 
       <Menu.Divider />
@@ -424,7 +364,6 @@ const ProductsPage: React.FC = () => {
                 key={product.productId}
                 product={product}
                 onViewDetail={handleViewDetail}
-                onAddToCart={handleAddToCart}
               />
             ))}
           </div>
@@ -435,7 +374,6 @@ const ProductsPage: React.FC = () => {
                 key={product.productId}
                 product={product}
                 onViewDetail={handleViewDetail}
-                onAddToCart={handleAddToCart}
               />
             ))}
           </div>
@@ -455,11 +393,6 @@ const ProductsPage: React.FC = () => {
           </div>
         )}
 
-        <AddToCartModal
-          visible={addingProduct.visible}
-          productName={addingProduct.productName}
-          status={addingProduct.status}
-        />
       </div>
     </div>
   );

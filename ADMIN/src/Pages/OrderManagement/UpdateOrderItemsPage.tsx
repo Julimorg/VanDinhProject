@@ -28,20 +28,84 @@ import {
 } from "@ant-design/icons";
 import { useUpdateOrderItem } from "./Hook/useUpdateOrderItem";
 import { useGetOrderDetail } from "./Hook/useGetOrderDetail";
-import { useGetProductSelections } from "./Hook/useGetProductSelection";
+import { useGetAllProducts } from "@/Pages/ProductManagement/Hook/useGetAllProducts";
+import { useGetProductDetail } from "@/Pages/ProductManagement/Hook/useGetProductDetail";
+import { IGetAllProductResponse } from "@/Interface/Product/IGetAllProducts";
+import { IProductVariantRes } from "@/Interface/Product/IProductVariant";
 import { useDebounce } from "@/Hook/useDebounce";
+import { formatCurrency } from "@/Utils/ulti";
 import { toast } from "react-toastify";
 
 const { Title, Text } = Typography;
+
+interface SelectedItem {
+  variantId?: string;
+  quantity: number;
+}
+
+// Gia nam o variant, khong con o GetProductSelectionRes - can fetch chi tiet product de chon
+// dung bien the cu the (gia/ton kho hien theo tung bien the) truoc khi them vao don.
+interface VariantPickerCellProps {
+  productId: string;
+  selectedVariantId?: string;
+  quantity: number;
+  onPick: (productId: string, variantId: string | undefined, quantity: number) => void;
+  onVariantsLoaded: (productId: string, variants: IProductVariantRes[]) => void;
+}
+
+const VariantPickerCell: React.FC<VariantPickerCellProps> = ({
+  productId,
+  selectedVariantId,
+  quantity,
+  onPick,
+  onVariantsLoaded,
+}) => {
+  const { data, isLoading } = useGetProductDetail(productId);
+  const variants = data?.data?.variants ?? [];
+
+  useEffect(() => {
+    if (variants.length > 0) {
+      onVariantsLoaded(productId, variants);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  return (
+    <Space size="small" direction="vertical">
+      <Select
+        placeholder="Chọn biến thể"
+        loading={isLoading}
+        size="small"
+        style={{ minWidth: 200 }}
+        value={selectedVariantId}
+        onChange={(variantId) => onPick(productId, variantId, quantity)}
+        options={variants.map((v) => ({
+          value: v.variantId,
+          label: `${v.variantLabel || v.sku} — ${formatCurrency(v.price)} (còn ${v.quantity})`,
+        }))}
+        notFoundContent={isLoading ? "Đang tải..." : "Không có biến thể"}
+      />
+      {selectedVariantId && (
+        <InputNumber
+          min={1}
+          max={variants.find((v) => v.variantId === selectedVariantId)?.quantity}
+          value={quantity}
+          onChange={(v) => onPick(productId, selectedVariantId, Math.max(1, v ?? 1))}
+          style={{ width: 90 }}
+          size="small"
+        />
+      )}
+    </Space>
+  );
+};
 
 const UpdateOrderItemsPage: React.FC = () => {
   const { orderId } = useParams();
   const navigate = useNavigate();
 
   const [items, setItems] = useState<any[]>([]);
-  const [selectedProducts, setSelectedProducts] = useState<
-    Record<string, number>
-  >({});
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, SelectedItem>>({});
+  const [variantsCache, setVariantsCache] = useState<Record<string, IProductVariantRes[]>>({});
   const [searchKeyword, setSearchKeyword] = useState("");
   const debouncedKeyword = useDebounce(searchKeyword, 400);
   const [selectedSupplier, setSelectedSupplier] = useState<string | undefined>(
@@ -53,10 +117,12 @@ const UpdateOrderItemsPage: React.FC = () => {
     isLoading,
     refetch,
   } = useGetOrderDetail(orderId!, { enabled: !!orderId });
-  const { data: productSelection, isFetching } = useGetProductSelections({
+  const { data: productSelection, isFetching } = useGetAllProducts({
     keyword: debouncedKeyword,
     supplierName: selectedSupplier,
+    size: 50,
   });
+  const products: IGetAllProductResponse[] = productSelection?.data?.content ?? [];
 
   const { mutate: updateOrderItem, isPending } = useUpdateOrderItem(orderId!, {
     onSuccess: () => {
@@ -90,18 +156,21 @@ const UpdateOrderItemsPage: React.FC = () => {
   const handleCheck = (checked: boolean, productId: string) => {
     setSelectedProducts((prev) => {
       const newState = { ...prev };
-      if (checked) newState[productId] = 1;
+      if (checked) newState[productId] = { quantity: 1 };
       else delete newState[productId];
       return newState;
     });
   };
 
-  const handleQuantityAddChange = (productId: string, qty: number | null) => {
-    const safeQty = Math.max(1, qty ?? 1);
+  const handlePick = (productId: string, variantId: string | undefined, quantity: number) => {
     setSelectedProducts((prev) => ({
       ...prev,
-      [productId]: safeQty,
+      [productId]: { variantId, quantity },
     }));
+  };
+
+  const handleVariantsLoaded = (productId: string, variants: IProductVariantRes[]) => {
+    setVariantsCache((prev) => (prev[productId] ? prev : { ...prev, [productId]: variants }));
   };
 
   const handleAddSelected = () => {
@@ -110,17 +179,28 @@ const UpdateOrderItemsPage: React.FC = () => {
       message.warning("Vui lòng chọn ít nhất 1 sản phẩm!");
       return;
     }
+    const missingVariant = ids.some((id) => !selectedProducts[id].variantId);
+    if (missingVariant) {
+      message.warning("Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm đã chọn!");
+      return;
+    }
 
-    const newProducts =
-      productSelection?.data
-        ?.filter((p: any) => ids.includes(p.productId))
-        ?.map((p: any) => ({
+    const newProducts = ids
+      .map((id) => {
+        const picked = selectedProducts[id];
+        const product = products.find((p) => p.productId === id);
+        const variant = variantsCache[id]?.find((v) => v.variantId === picked.variantId);
+        if (!variant) return null;
+        return {
           orderItemId: undefined,
-          productId: p.productId,
-          productName: p.productName,
-          productPrice: p.productPrice,
-          quantity: selectedProducts[p.productId],
-        })) ?? [];
+          productId: id,
+          variantId: picked.variantId,
+          productName: product?.productName ?? variant.variantLabel ?? variant.sku,
+          productPrice: variant.price,
+          quantity: picked.quantity,
+        };
+      })
+      .filter((p): p is NonNullable<typeof p> => p !== null);
 
     setItems((prev) => [...prev, ...newProducts]);
     setSelectedProducts({});
@@ -131,7 +211,7 @@ const UpdateOrderItemsPage: React.FC = () => {
     const payload = {
       orderItems: items.map((i) => ({
         orderItemId: i.orderItemId,
-        productId: i.productId,
+        variantId: i.variantId,
         quantity: i.quantity,
       })),
     };
@@ -218,7 +298,7 @@ const UpdateOrderItemsPage: React.FC = () => {
     {
       title: "Tên sản phẩm",
       dataIndex: "productName",
-      width: "25%",
+      width: "20%",
       render: (text: string) => (
         <Text strong style={{ fontSize: 14 }}>
           {text}
@@ -235,7 +315,7 @@ const UpdateOrderItemsPage: React.FC = () => {
     },
     {
       title: "Tồn kho",
-      dataIndex: "productQuantity",
+      dataIndex: "totalQuantity",
       width: 100,
       align: "center" as const,
       render: (qty: number) => (
@@ -248,20 +328,23 @@ const UpdateOrderItemsPage: React.FC = () => {
       ),
     },
     {
-      title: "Giá bán",
-      dataIndex: "productPrice",
-      width: 130,
+      title: "Khoảng giá",
+      width: 160,
       align: "right" as const,
-      render: (p: number) => (
-        <Text style={{ fontSize: 14 }}>{p.toLocaleString("vi-VN")}₫</Text>
+      render: (_: any, record: IGetAllProductResponse) => (
+        <Text style={{ fontSize: 14 }}>
+          {record.minPrice === record.maxPrice
+            ? formatCurrency(record.minPrice)
+            : `${formatCurrency(record.minPrice)} - ${formatCurrency(record.maxPrice)}`}
+        </Text>
       ),
     },
     {
-      title: "Chọn",
+      title: "Chọn biến thể",
       key: "action",
-      width: 150,
+      width: 260,
       align: "center" as const,
-      render: (_: any, record: any) => {
+      render: (_: any, record: IGetAllProductResponse) => {
         const isChecked = record.productId in selectedProducts;
         return (
           <Space size="small">
@@ -272,13 +355,12 @@ const UpdateOrderItemsPage: React.FC = () => {
               style={{ cursor: "pointer", transform: "scale(1.2)" }}
             />
             {isChecked && (
-              <InputNumber
-                min={1}
-                max={record.productQuantity}
-                value={selectedProducts[record.productId]}
-                onChange={(v) => handleQuantityAddChange(record.productId, v)}
-                style={{ width: 70 }}
-                size="small"
+              <VariantPickerCell
+                productId={record.productId}
+                selectedVariantId={selectedProducts[record.productId]?.variantId}
+                quantity={selectedProducts[record.productId]?.quantity ?? 1}
+                onPick={handlePick}
+                onVariantsLoaded={handleVariantsLoaded}
               />
             )}
           </Space>
@@ -357,7 +439,7 @@ const UpdateOrderItemsPage: React.FC = () => {
               dataSource={items}
               pagination={false}
               bordered={false}
-              rowKey={(r) => r.orderItemId || r.productId}
+              rowKey={(r) => r.orderItemId || r.variantId || r.productId}
               scroll={{ x: "max-content" }}
               locale={{ emptyText: "Chưa có sản phẩm nào trong đơn" }}
               summary={() => (
@@ -430,11 +512,7 @@ const UpdateOrderItemsPage: React.FC = () => {
                     size="large"
                     options={[
                       ...Array.from(
-                        new Set(
-                          productSelection?.data
-                            ?.map((p: any) => p.supplierName)
-                            .filter(Boolean)
-                        )
+                        new Set(products.map((p) => p.supplierName).filter(Boolean))
                       ).map((name) => ({
                         label: name,
                         value: name,
@@ -447,11 +525,9 @@ const UpdateOrderItemsPage: React.FC = () => {
 
             <Table
               columns={productColumns}
-              dataSource={
-                productSelection?.data?.filter(
-                  (p: any) => !items.some((item) => item.productId === p.productId)
-                ) ?? []
-              }
+              dataSource={products.filter(
+                (p) => !items.some((item) => item.productId === p.productId)
+              )}
               rowKey="productId"
               pagination={{
                 pageSize: 8,

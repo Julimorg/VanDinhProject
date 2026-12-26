@@ -1,15 +1,10 @@
 export type IGetProductNewArrival = {
     productId: string,
     productName: string,
+    productDescription: string,
     productImage: string[],
-    productVolume: string,
-    productUnit: string,
-    productQuantity: number,
-    productPrice: number,
     supplierName: string,
-    colorName: string,
     categoryName: string,
-    productCode: string,
+    minPrice: number,
     createAt: string,
-    updateAt: string,
 }[];

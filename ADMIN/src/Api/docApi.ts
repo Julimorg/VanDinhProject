@@ -40,6 +40,11 @@ import { IGetSupplierSelectionResponse } from '@/Interface/Supplier/IGetSupplier
 import { IGetCategorySelectionResponse } from '@/Interface/Category/IGetCategorySelection';
 import { IGetColorSelectionResponse } from '@/Interface/Color/IGetColorSelection';
 import { ICreateProductRequest, ICreateProductResponse } from '@/Interface/Product/ICreateProduct';
+import {
+  ICreateProductVariantRequest,
+  IUpdateProductVariantRequest,
+  IProductVariantRes,
+} from '@/Interface/Product/IProductVariant';
 import { IUpdateProductRequest, IUpdateProductResponse } from '@/Interface/Product/IUpdateProduct';
 import { IGetAllColor } from '@/Interface/Color/IGetAllColor';
 import { ICreateColorRequest, ICreateColorResponse } from '@/Interface/Color/ICreateColor';
@@ -364,6 +369,7 @@ export const docApi = {
     if (body.categoryDescription !== undefined)
       formData.append('categoryDescription', body.categoryDescription);
     if (body.categoryImage instanceof File) formData.append('categoryImage', body.categoryImage);
+    if (body.type !== undefined) formData.append('type', body.type);
 
     const res = await axiosClient.post(url, formData, {
       headers: {
@@ -603,13 +609,43 @@ export const docApi = {
   },
 
   UpdateProductQuantity: async (
-    productId: string,
+    variantId: string,
     body: IUpdateProductQuantityRequest
   ): Promise<IApiResponse<IUpdateProductQuantityResponse>> => {
-    const url = `/products/update-quantity/${productId}`;
+    const url = `/products/update-quantity/${variantId}`;
     const res = await axiosClient.patch(url, body, {
       headers: { 'Content-Type': 'application/json' },
     });
+    return res.data;
+  },
+
+  CreateProductVariant: async (
+    productId: string,
+    body: ICreateProductVariantRequest
+  ): Promise<IApiResponse<IProductVariantRes>> => {
+    const url = `/products/${productId}/variants`;
+    const formData = buildFormData(body);
+    const res = await axiosClient.post(url, formData, {
+      headers: { 'Content-Type': 'multipart/form-data; charset=utf-8' },
+    });
+    return res.data;
+  },
+
+  UpdateProductVariant: async (
+    variantId: string,
+    body: IUpdateProductVariantRequest
+  ): Promise<IApiResponse<IProductVariantRes>> => {
+    const url = `/products/variants/${variantId}`;
+    const formData = buildFormDataForExtaSpec(body);
+    const res = await axiosClient.patch(url, formData, {
+      headers: { 'Content-Type': 'multipart/form-data; charset=utf-8' },
+    });
+    return res.data;
+  },
+
+  DeleteProductVariant: async (variantId: string): Promise<IApiResponse<string>> => {
+    const url = `/products/variants/${variantId}`;
+    const res = await axiosClient.delete(url);
     return res.data;
   },
 
