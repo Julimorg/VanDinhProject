@@ -344,6 +344,11 @@ export const docApi = {
     return res.data;
   },
 
+  ExportSuppliersExcel: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/supplier/export-excel');
+    return res.data;
+  },
+
   //* ======================================================== Category  ======================================================== */
 
   GetCategorySelection: async (): Promise<IApiResponse<IGetCategorySelectionResponse>> => {
@@ -428,6 +433,11 @@ export const docApi = {
 
   DownloadCategoryImportTemplate: async (): Promise<IApiResponse<string>> => {
     const res = await axiosClient.get('/categories/import-template');
+    return res.data;
+  },
+
+  ExportCategoriesExcel: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/categories/export-excel');
     return res.data;
   },
 
@@ -528,6 +538,11 @@ export const docApi = {
 
   DownloadProductImportTemplate: async (): Promise<IApiResponse<string>> => {
     const res = await axiosClient.get('/products/import-template');
+    return res.data;
+  },
+
+  ExportProductsExcel: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/products/export-excel');
     return res.data;
   },
 

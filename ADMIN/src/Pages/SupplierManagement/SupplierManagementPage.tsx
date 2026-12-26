@@ -11,6 +11,7 @@ import {
   EyeOutlined,
   UploadOutlined,
   DownloadOutlined,
+  ExportOutlined,
 } from '@ant-design/icons';
 import { useGetAllSupplier } from './Hook/useGetSupplier';
 import { useDebounce } from '@/Hook/useDebounce';
@@ -21,6 +22,7 @@ import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import {
   useImportSupplierExcel,
   useDownloadSupplierImportTemplate,
+  useExportSupplierExcel,
   ImportExcelError,
 } from './Hook/useImportSupplierExcel';
 
@@ -43,6 +45,7 @@ const SupplierManagementPage: React.FC = () => {
 
   const importExcelMutation = useImportSupplierExcel();
   const downloadTemplateMutation = useDownloadSupplierImportTemplate();
+  const exportExcelMutation = useExportSupplierExcel();
 
   const debouncedKeyword = useDebounce(searchTerm, 300);
 
@@ -332,6 +335,14 @@ const SupplierManagementPage: React.FC = () => {
               loading={downloadTemplateMutation.isPending}
             >
               Tải Template
+            </Button>
+            <Button
+              icon={<ExportOutlined />}
+              size="large"
+              onClick={() => exportExcelMutation.mutate()}
+              loading={exportExcelMutation.isPending}
+            >
+              Xuất Excel
             </Button>
           </Space.Compact>
         </Space>

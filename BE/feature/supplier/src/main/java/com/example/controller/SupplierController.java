@@ -56,6 +56,16 @@ public class SupplierController {
                 .build();
     }
 
+    @GetMapping("/export-excel")
+    public ApiResponse<byte[]> exportSuppliersToExcel() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.EXPORT_SUPPLIER_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.EXPORT_SUPPLIER_EXCEL_FILE.getMessage())
+                .data(supplierService.exportSuppliersToExcel())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
 
     @GetMapping("/select-suppliers")
     public ApiResponse<List<GetSupplierSelectionRes>> getSupplierSelection(

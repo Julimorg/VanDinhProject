@@ -7,6 +7,7 @@ import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.category.CategoryPublicService;
 import com.example.common.interfaces.product.ProductInternalService;
+import com.example.common.service.ExcelExportService;
 import com.example.common.service.FileUploadService;
 import com.example.config.CategorySpecification;
 import com.example.mapper.CategoryMapper;
@@ -16,10 +17,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.context.ApplicationEventPublisher;
+import java.util.ArrayList;
 import java.util.List;
 import com.example.common.events.search.SearchIndexEvent;
 import com.example.common.events.search.SearchDeleteEvent;
@@ -34,6 +37,8 @@ public class CategoryService implements CategoryPublicService {
     private final CategoryMapper categoryMapper;
 
     private final FileUploadService fileUploadService;
+
+    private final ExcelExportService excelExportService;
 
     private final ApplicationEventPublisher publisher;
 
@@ -136,6 +141,28 @@ public class CategoryService implements CategoryPublicService {
                 .build());
 
         return categoryMapper.toUpdateCategoryRes(category);
+    }
+
+    public byte[] exportCategoriesToExcel() {
+        List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "categoryName"));
+
+        List<String> headers = List.of("Tên danh mục", "Loại", "Mô tả", "Ngày tạo", "Ngày cập nhật");
+        List<List<Object>> rows = new ArrayList<>();
+        for (Category category : categories) {
+            rows.add(List.of(
+                    nullSafe(category.getCategoryName()),
+                    category.getType() != null ? category.getType().name() : "",
+                    nullSafe(category.getCategoryDescription()),
+                    category.getCreateAt() != null ? category.getCreateAt() : "",
+                    category.getUpdateAt() != null ? category.getUpdateAt() : ""
+            ));
+        }
+
+        return excelExportService.exportToExcel("Danh mục", headers, rows);
+    }
+
+    private String nullSafe(String value) {
+        return value != null ? value : "";
     }
 
     @Override

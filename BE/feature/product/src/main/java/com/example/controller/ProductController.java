@@ -58,6 +58,16 @@ public class ProductController {
                 .build();
     }
 
+    @GetMapping("/export-excel")
+    public ApiResponse<byte[]> exportProductsToExcel() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.EXPORT_PRODUCT_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.EXPORT_PRODUCT_EXCEL_FILE.getMessage())
+                .data(productService.exportProductsToExcel())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
     @GetMapping("/select-products")
     public ApiResponse<List<GetProductSelectionRes>> getProductSelection(
             @RequestParam(value = "keyword", required = false) String keyword,

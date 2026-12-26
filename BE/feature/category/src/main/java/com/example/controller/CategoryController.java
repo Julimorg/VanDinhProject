@@ -55,6 +55,16 @@ public class CategoryController {
                 .build();
     }
 
+    @GetMapping("/export-excel")
+    ApiResponse<byte[]> exportCategoriesToExcel() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.EXPORT_CATEGORY_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.EXPORT_CATEGORY_EXCEL_FILE.getMessage())
+                .data(categoryService.exportCategoriesToExcel())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
     @PostMapping(value = "/create-category", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<CreateCategoryRes> createCategory(@ModelAttribute CreateCategoryReq request){
         return ApiResponse.<CreateCategoryRes>builder()

@@ -112,6 +112,9 @@ public enum SuccessCode {
     IMPORT_PRODUCT_EXCEL_FILE("Import Product File Successfully!", HttpStatus.OK),
     IMPORT_CATEGORY_EXCEL_FILE("Import Category File Successfully!", HttpStatus.OK),
     IMPORT_SUPPLIER_EXCEL_FILE("Import Supplier File Successfully!", HttpStatus.OK),
+    EXPORT_CATEGORY_EXCEL_FILE("Export Category File Successfully!", HttpStatus.OK),
+    EXPORT_SUPPLIER_EXCEL_FILE("Export Supplier File Successfully!", HttpStatus.OK),
+    EXPORT_PRODUCT_EXCEL_FILE("Export Product File Successfully!", HttpStatus.OK),
 
 
     // ======================= COLOR =======================

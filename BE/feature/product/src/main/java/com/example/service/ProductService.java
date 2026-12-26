@@ -10,6 +10,7 @@ import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.product.ProductPublicService;
+import com.example.common.service.ExcelExportService;
 import com.example.common.service.FileUploadService;
 import com.example.config.ProductSpecification;
 import com.example.mapper.ProductMapper;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,8 @@ public class ProductService implements ProductPublicService {
     private final ProductInternalService productQueryInternalService;
 
     private final FileUploadService fileUploadService;
+
+    private final ExcelExportService excelExportService;
 
     private final ApplicationEventPublisher publisher;
 
@@ -332,5 +336,75 @@ public class ProductService implements ProductPublicService {
         // TODO
         //  CONFIG ELASTICSEARCH
         //  elasticSearchService.delete("P_" + id);
+    }
+
+    //* 1 dong = 1 ProductVariant, cung cot voi template import (xem ProductImportService) de
+    //* file xuat ra co the sua roi import lai duoc ngay neu can.
+    @Transactional
+    public byte[] exportProductsToExcel() {
+        List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "productName"));
+
+        List<String> headers = List.of(
+                "Tên sản phẩm", "SKU", "Giá", "Số lượng", "Giảm giá (%)", "Nhà cung cấp", "Danh mục",
+                "Mô tả", "Phân loại variant", "Quy cách", "Đơn vị", "Màu sắc (Paint)", "Bề mặt (Paint)",
+                "Loại dụng cụ (Tool)", "Kích thước (Tool)", "Loại hóa chất (Chemical)", "Trạng thái",
+                "Ngày tạo", "Ngày cập nhật"
+        );
+
+        List<List<Object>> rows = new ArrayList<>();
+        for (Product product : products) {
+            String supplierName = product.getSupplier() != null ? product.getSupplier().getSupplierName() : "";
+            String categoryName = product.getCategory() != null ? product.getCategory().getCategoryName() : "";
+
+            for (ProductVariant variant : product.getVariants()) {
+                String colorLabel = "";
+                String surfaceType = "";
+                String toolType = "";
+                String toolSize = "";
+                String chemicalType = "";
+
+                if (variant.getPaintDetail() != null) {
+                    surfaceType = nullSafe(variant.getPaintDetail().getSurfaceType());
+                    if (variant.getPaintDetail().getColor() != null) {
+                        var color = variant.getPaintDetail().getColor();
+                        String colorSupplierName = color.getSupplier() != null ? color.getSupplier().getSupplierName() : "";
+                        colorLabel = color.getColorName() + " (" + colorSupplierName + ")";
+                    }
+                } else if (variant.getToolDetail() != null) {
+                    toolType = nullSafe(variant.getToolDetail().getToolType());
+                    toolSize = nullSafe(variant.getToolDetail().getSize());
+                } else if (variant.getChemicalDetail() != null) {
+                    chemicalType = nullSafe(variant.getChemicalDetail().getChemicalType());
+                }
+
+                rows.add(List.of(
+                        nullSafe(product.getProductName()),
+                        nullSafe(variant.getSku()),
+                        variant.getPrice() != null ? variant.getPrice() : "",
+                        variant.getQuantity(),
+                        variant.getDiscount(),
+                        supplierName,
+                        categoryName,
+                        nullSafe(product.getProductDescription()),
+                        nullSafe(variant.getVariantLabel()),
+                        nullSafe(variant.getPackSpec()),
+                        nullSafe(variant.getUnit()),
+                        colorLabel,
+                        surfaceType,
+                        toolType,
+                        toolSize,
+                        chemicalType,
+                        variant.getStatus() != null ? variant.getStatus().name() : "",
+                        variant.getCreateAt() != null ? variant.getCreateAt() : "",
+                        variant.getUpdateAt() != null ? variant.getUpdateAt() : ""
+                ));
+            }
+        }
+
+        return excelExportService.exportToExcel("Sản phẩm", headers, rows);
+    }
+
+    private String nullSafe(String value) {
+        return value != null ? value : "";
     }
 }

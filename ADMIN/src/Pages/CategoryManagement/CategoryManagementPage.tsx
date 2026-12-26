@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { Table, Pagination, Input, Button, Space, Typography, Image, Card, Row, Col, Grid, Spin, Upload, Modal, List, } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, CalendarOutlined, SortAscendingOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, UploadOutlined, DownloadOutlined, } from '@ant-design/icons';
+import { SearchOutlined, CalendarOutlined, SortAscendingOutlined, EyeOutlined, EditOutlined, DeleteOutlined, PlusOutlined, UploadOutlined, DownloadOutlined, ExportOutlined, } from '@ant-design/icons';
 import EditCategoryModal from './Components/EditCategoryModal';
 import CreateCategoryModal from './Components/CreateCategoryModal';
 import { useGetAllCategory } from './Hook/useGetCategory';
@@ -13,6 +13,7 @@ import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import {
   useImportCategoryExcel,
   useDownloadCategoryImportTemplate,
+  useExportCategoryExcel,
   ImportExcelError,
 } from './Hook/useImportCategoryExcel';
 
@@ -42,6 +43,7 @@ const CategoryManagementPage: React.FC = () => {
 
   const importExcelMutation = useImportCategoryExcel();
   const downloadTemplateMutation = useDownloadCategoryImportTemplate();
+  const exportExcelMutation = useExportCategoryExcel();
 
   const [page, setPage] = useState({
     size: 10,
@@ -299,6 +301,14 @@ const CategoryManagementPage: React.FC = () => {
                         loading={downloadTemplateMutation.isPending}
                       >
                         Tải Template
+                      </Button>
+                      <Button
+                        icon={<ExportOutlined />}
+                        size={screens.xs ? 'middle' : 'large'}
+                        onClick={() => exportExcelMutation.mutate()}
+                        loading={exportExcelMutation.isPending}
+                      >
+                        Xuất Excel
                       </Button>
                     </Space.Compact>
 

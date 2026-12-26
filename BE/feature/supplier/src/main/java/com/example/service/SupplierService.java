@@ -8,6 +8,7 @@ import com.example.common.exception.AppException;
 import com.example.common.interfaces.color.ColorInternalService;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.supplier.SupplierPublicService;
+import com.example.common.service.ExcelExportService;
 import com.example.common.service.FileUploadService;
 import com.example.config.SupplierSpecification;
 import com.example.mapper.SupplierMapper;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -43,6 +45,8 @@ public class SupplierService implements SupplierPublicService {
     private final SupplierMapper supplierMapper;
 
     private final FileUploadService fileUploadService;
+
+    private final ExcelExportService excelExportService;
 
     private final ApplicationEventPublisher publisher;
 
@@ -135,6 +139,29 @@ public class SupplierService implements SupplierPublicService {
 
         return supplierMapper.toUpdateSupplierRes(supplier);
 
+    }
+
+    public byte[] exportSuppliersToExcel() {
+        List<Supplier> suppliers = supplierRepository.findAll(Sort.by(Sort.Direction.ASC, "supplierName"));
+
+        List<String> headers = List.of("Tên nhà cung cấp", "Địa chỉ", "Số điện thoại", "Email", "Ngày tạo", "Ngày cập nhật");
+        List<List<Object>> rows = new ArrayList<>();
+        for (Supplier supplier : suppliers) {
+            rows.add(List.of(
+                    nullSafe(supplier.getSupplierName()),
+                    nullSafe(supplier.getSupplierAddress()),
+                    nullSafe(supplier.getSupplierPhone()),
+                    nullSafe(supplier.getSupplierEmail()),
+                    supplier.getCreateAt() != null ? supplier.getCreateAt() : "",
+                    supplier.getUpdateAt() != null ? supplier.getUpdateAt() : ""
+            ));
+        }
+
+        return excelExportService.exportToExcel("Nhà cung cấp", headers, rows);
+    }
+
+    private String nullSafe(String value) {
+        return value != null ? value : "";
     }
 
     @Override

@@ -59,3 +59,24 @@ export const useDownloadProductImportTemplate = () => {
     },
   });
 };
+//? Xuất toàn bộ sản phẩm (variant) hiện có ra file Excel
+export const useExportProductExcel = () => {
+  return useMutation({
+    mutationFn: async () => {
+      return await docApi.ExportProductsExcel();
+    },
+    onSuccess: (res) => {
+      const base64 = res.data;
+      if (!base64) {
+        message.error('Không nhận được dữ liệu xuất file');
+        return;
+      }
+      downloadBinaryFromBase64(base64, 'product_export.xlsx');
+      message.success('Đã xuất file Excel thành công!');
+    },
+    onError: (error: any) => {
+      console.error('Lỗi khi xuất Excel:', error);
+      message.error('Có lỗi xảy ra khi xuất file Excel');
+    },
+  });
+};

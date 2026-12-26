@@ -29,6 +29,7 @@ import {
   DeleteOutlined,
   DownloadOutlined,
   UploadOutlined,
+  ExportOutlined,
   BgColorsOutlined,
   ToolOutlined,
   ExperimentOutlined,
@@ -42,6 +43,7 @@ import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import {
   useImportProductExcel,
   useDownloadProductImportTemplate,
+  useExportProductExcel,
   ImportExcelError,
 } from './Hook/useImportProductExcel';
 const { Title, Text } = Typography;
@@ -73,6 +75,7 @@ const ProductList: React.FC = () => {
 
   const importExcelMutation = useImportProductExcel();
   const downloadTemplateMutation = useDownloadProductImportTemplate();
+  const exportExcelMutation = useExportProductExcel();
 
   const handleImportExcel = (file: File) => {
     importExcelMutation.mutate(file, {
@@ -406,6 +409,14 @@ const ProductList: React.FC = () => {
                     loading={downloadTemplateMutation.isPending}
                   >
                     Tải Template
+                  </Button>
+                  <Button
+                    icon={<ExportOutlined />}
+                    size="large"
+                    onClick={() => exportExcelMutation.mutate()}
+                    loading={exportExcelMutation.isPending}
+                  >
+                    Xuất Excel
                   </Button>
                 </Space.Compact>
               </Space>
