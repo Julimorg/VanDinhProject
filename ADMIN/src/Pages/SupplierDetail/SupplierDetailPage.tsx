@@ -1,21 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Card, Typography, Button, Spin, Empty, Menu, Tag, Input, Pagination, message, Avatar, Space,
+  Card, Typography, Button, Spin, Empty, Menu, Tag, Input, Pagination, message, Avatar, Space, Upload, Modal, List,
 } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   ArrowLeftOutlined, AppstoreOutlined, FolderOutlined, InboxOutlined,
   SearchOutlined, ShopOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined,
-  PlusOutlined, UploadOutlined, EditOutlined, DeleteOutlined,
+  PlusOutlined, UploadOutlined, EditOutlined, DeleteOutlined, DownloadOutlined, ExportOutlined,
 } from '@ant-design/icons';
 import { useGetSupplierDetail } from './hooks/useGetSupplierDetail';
 import { IGetAllColor } from '@/Interface/Color/IGetAllColor';
+import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import AddColorModal from './Components/AddColorModal';
 import DeleteColorModal from './Components/DeleteColorModal';
 import ImportColorJsonModal from './Components/ImportJsonModal';
 import EditColorModal from './Components/UpdateColorModal';
 import { useGetColors } from './hooks/useGetColorsBySupplier';
+import {
+  useImportColorExcel,
+  useDownloadColorImportTemplate,
+  useExportColorExcel,
+  ImportExcelError,
+} from './hooks/useImportColorExcel';
 
 const { Title, Text } = Typography;
 
@@ -85,6 +92,13 @@ const SupplierDetailPage: React.FC = () => {
   const [importModalVisible, setImportModalVisible] = useState(false);
   const [editingColor, setEditingColor] = useState<IGetAllColor | undefined>(undefined);
   const [deletingColor, setDeletingColor] = useState<IGetAllColor | undefined>(undefined);
+
+  const [importErrorModalOpen, setImportErrorModalOpen] = useState(false);
+  const [importRowErrors, setImportRowErrors] = useState<IImportRowError[]>([]);
+
+  const importExcelMutation = useImportColorExcel();
+  const downloadTemplateMutation = useDownloadColorImportTemplate();
+  const exportExcelMutation = useExportColorExcel();
 
   const { data: supplierRes, isLoading: isLoadingSupplier } = useGetSupplierDetail(supplierId);
 
@@ -185,6 +199,21 @@ const SupplierDetailPage: React.FC = () => {
     setPage(0);
   };
 
+  const handleImportExcel = (file: File) => {
+    importExcelMutation.mutate(file, {
+      onSuccess: () => {
+        refetchColors();
+      },
+      onError: (error: ImportExcelError) => {
+        if (error.rowErrors?.length) {
+          setImportRowErrors(error.rowErrors);
+          setImportErrorModalOpen(true);
+        }
+      },
+    });
+    return false;
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 py-4 px-2 sm:py-6 sm:px-4 lg:px-8">
       <div className="mb-4 flex items-center gap-3">
@@ -242,9 +271,28 @@ const SupplierDetailPage: React.FC = () => {
               allowClear
               className="sm:w-64"
             />
-            <Space>
+            <Space wrap>
               <Button icon={<UploadOutlined />} onClick={() => setImportModalVisible(true)}>
                 Import JSON
+              </Button>
+              <Upload accept=".xlsx,.xls" showUploadList={false} beforeUpload={handleImportExcel}>
+                <Button icon={<UploadOutlined />} loading={importExcelMutation.isPending}>
+                  Import Excel
+                </Button>
+              </Upload>
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={() => downloadTemplateMutation.mutate()}
+                loading={downloadTemplateMutation.isPending}
+              >
+                Tải Template
+              </Button>
+              <Button
+                icon={<ExportOutlined />}
+                onClick={() => exportExcelMutation.mutate()}
+                loading={exportExcelMutation.isPending}
+              >
+                Xuất Excel
               </Button>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setAddModalVisible(true)}>
                 Thêm màu
@@ -343,6 +391,37 @@ const SupplierDetailPage: React.FC = () => {
         colorId={deletingColor?.colorId ?? ''}
         colorName={deletingColor?.colorName ?? ''}
       />
+
+      {/* Modal hiển thị chi tiết lỗi import Excel */}
+      <Modal
+        title={`Import thất bại — ${importRowErrors.length} dòng bị lỗi`}
+        open={importErrorModalOpen}
+        onCancel={() => setImportErrorModalOpen(false)}
+        footer={
+          <Button key="close" onClick={() => setImportErrorModalOpen(false)}>
+            Đóng
+          </Button>
+        }
+        width={600}
+      >
+        <List
+          dataSource={importRowErrors}
+          renderItem={(item) => (
+            <List.Item>
+              <List.Item.Meta
+                title={`Dòng ${item.rowNumber}`}
+                description={
+                  <ul style={{ marginBottom: 0, paddingLeft: 20 }}>
+                    {item.messages.map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
+                }
+              />
+            </List.Item>
+          )}
+        />
+      </Modal>
     </div>
   );
 };

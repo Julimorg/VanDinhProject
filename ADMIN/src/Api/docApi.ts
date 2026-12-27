@@ -525,6 +525,25 @@ export const docApi = {
     return res.data;
   },
 
+  ImportColorsExcel: async (file: File): Promise<IApiResponse<IImportSummaryRes>> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axiosClient.post('/color/import-excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  DownloadColorImportTemplate: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/color/import-template');
+    return res.data;
+  },
+
+  ExportColorsExcel: async (): Promise<IApiResponse<string>> => {
+    const res = await axiosClient.get('/color/export-excel');
+    return res.data;
+  },
+
   //* ======================================================== Product  ======================================================== */
 
   ImportProductsExcel: async (file: File): Promise<IApiResponse<IImportSummaryRes>> => {
