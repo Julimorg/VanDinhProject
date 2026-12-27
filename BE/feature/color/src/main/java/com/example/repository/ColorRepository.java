@@ -27,4 +27,10 @@ public interface ColorRepository extends JpaRepository<Color,String>, JpaSpecifi
     Boolean existsByColorCode(String colorCode);
 
     Boolean existsByHexCode(String hexCode);
+
+    @Query("SELECT c.colorCode FROM Color c")
+    List<String> findAllColorCodes();
+
+    @Query("SELECT c.hexCode FROM Color c")
+    List<String> findAllHexCodes();
 }

@@ -32,6 +32,10 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     private final SupplierInternalService supplierInternalService;
 
+    private final ThreadLocal<Set<String>> existingCodesCache = new ThreadLocal<>();
+    private final ThreadLocal<Set<String>> existingHexCache = new ThreadLocal<>();
+    private final ThreadLocal<Map<String, Supplier>> supplierCache = new ThreadLocal<>();
+
     private static final Pattern HEX_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 
     private static final String COL_COLOR_NAME       = "Tên màu";
@@ -111,6 +115,38 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
     }
 
     @Override
+    public void beforeImport() {
+        existingCodesCache.set(new HashSet<>(colorRepository.findAllColorCodes()));
+        existingHexCache.set(new HashSet<>(colorRepository.findAllHexCodes()));
+        supplierCache.set(new HashMap<>());
+    }
+
+    @Override
+    public void afterImport() {
+        existingCodesCache.remove();
+        existingHexCache.remove();
+        supplierCache.remove();
+    }
+
+    private boolean codeExists(String code) {
+        Set<String> cached = existingCodesCache.get();
+        return cached != null ? cached.contains(code) : colorRepository.existsByColorCode(code);
+    }
+
+    private boolean hexExists(String hex) {
+        Set<String> cached = existingHexCache.get();
+        return cached != null ? cached.contains(hex) : colorRepository.existsByHexCode(hex);
+    }
+
+    private Supplier resolveSupplier(String supplierId) {
+        Map<String, Supplier> cache = supplierCache.get();
+        if (cache == null) {
+            return supplierInternalService.getSupplierById(supplierId);
+        }
+        return cache.computeIfAbsent(supplierId, supplierInternalService::getSupplierById);
+    }
+
+    @Override
     public ColorImportItemReq mapRow(Map<String, String> rawRow, int rowNumber) {
         return ColorImportItemReq.builder()
                 .colorName(rawRow.get(COL_COLOR_NAME))
@@ -136,7 +172,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
         if (!StringUtils.hasText(data.getColorCode())) {
             errors.add(prefix + "Mã màu không được để trống");
-        } else if (colorRepository.existsByColorCode(data.getColorCode())) {
+        } else if (codeExists(data.getColorCode())) {
             errors.add(prefix + "Mã màu '" + data.getColorCode() + "' đã tồn tại trong hệ thống");
         }
 
@@ -144,7 +180,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
             errors.add(prefix + "Mã Hex không được để trống");
         } else if (!HEX_PATTERN.matcher(data.getHexCode()).matches()) {
             errors.add(prefix + "Mã Hex '" + data.getHexCode() + "' sai định dạng (VD: #FFFFFF)");
-        } else if (colorRepository.existsByHexCode(data.getHexCode())) {
+        } else if (hexExists(data.getHexCode())) {
             errors.add(prefix + "Mã Hex '" + data.getHexCode() + "' đã tồn tại trong hệ thống");
         }
 
@@ -152,7 +188,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
             errors.add(prefix + "Mã NCC không được để trống");
         } else {
             try {
-                supplierInternalService.getSupplierById(data.getSupplierId());
+                resolveSupplier(data.getSupplierId());
                 if (StringUtils.hasText(data.getAlbumId())) {
                     validateAlbum(data.getAlbumId(), data.getSupplierId(), prefix, errors);
                 }
@@ -183,7 +219,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
     }
 
     private Color toEntity(ColorImportItemReq item) {
-        Supplier supplier = supplierInternalService.getSupplierById(item.getSupplierId());
+        Supplier supplier = resolveSupplier(item.getSupplierId());
         Album album = StringUtils.hasText(item.getAlbumId())
                 ? albumRepository.getReferenceById(item.getAlbumId())
                 : null;
