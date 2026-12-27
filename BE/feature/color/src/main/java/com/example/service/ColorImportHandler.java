@@ -33,7 +33,6 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
     private final SupplierInternalService supplierInternalService;
 
     private final ThreadLocal<Set<String>> existingCodesCache = new ThreadLocal<>();
-    private final ThreadLocal<Set<String>> existingHexCache = new ThreadLocal<>();
     private final ThreadLocal<Map<String, Supplier>> supplierCache = new ThreadLocal<>();
 
     private static final Pattern HEX_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
@@ -65,7 +64,7 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
                 ImportColumnReq.builder()
                         .field(COL_HEX_CODE).header(COL_HEX_CODE).required(true)
-                        .note("Định dạng #RRGGBB, không được trùng trong hệ thống")
+                        .note("Định dạng #RRGGBB")
                         .sample("#FFFFFF")
                         .build(),
 
@@ -117,25 +116,18 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
     @Override
     public void beforeImport() {
         existingCodesCache.set(new HashSet<>(colorRepository.findAllColorCodes()));
-        existingHexCache.set(new HashSet<>(colorRepository.findAllHexCodes()));
         supplierCache.set(new HashMap<>());
     }
 
     @Override
     public void afterImport() {
         existingCodesCache.remove();
-        existingHexCache.remove();
         supplierCache.remove();
     }
 
     private boolean codeExists(String code) {
         Set<String> cached = existingCodesCache.get();
         return cached != null ? cached.contains(code) : colorRepository.existsByColorCode(code);
-    }
-
-    private boolean hexExists(String hex) {
-        Set<String> cached = existingHexCache.get();
-        return cached != null ? cached.contains(hex) : colorRepository.existsByHexCode(hex);
     }
 
     private Supplier resolveSupplier(String supplierId) {
@@ -180,8 +172,6 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
             errors.add(prefix + "Mã Hex không được để trống");
         } else if (!HEX_PATTERN.matcher(data.getHexCode()).matches()) {
             errors.add(prefix + "Mã Hex '" + data.getHexCode() + "' sai định dạng (VD: #FFFFFF)");
-        } else if (hexExists(data.getHexCode())) {
-            errors.add(prefix + "Mã Hex '" + data.getHexCode() + "' đã tồn tại trong hệ thống");
         }
 
         if (!StringUtils.hasText(data.getSupplierId())) {
@@ -239,9 +229,8 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     private void checkDuplicateInFile(List<ColorImportItemReq> items) {
         Set<String> seenCodes = new HashSet<>();
-        Set<String> seenHex = new HashSet<>();
         for (ColorImportItemReq item : items) {
-            if (!seenCodes.add(item.getColorCode()) || !seenHex.add(item.getHexCode())) {
+            if (!seenCodes.add(item.getColorCode())) {
                 throw new AppException(ErrorCode.COLOR_IMPORT_DUPLICATE_IN_FILE);
             }
         }
