@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Modal, Form, Input, Select, Upload, Button, message } from 'antd';
+import {Modal, Form, Input, Select, Upload, Button} from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { IGetSupplierSelectionResponse } from '@/Interface/Supplier/IGetSupplierSelection';
 import TextArea from 'antd/es/input/TextArea';
@@ -54,7 +54,7 @@ const AddColorModal: React.FC<AddColorModalProps> = ({
     form.validateFields().then((values) => {
       const colorImg = getCurrentFile();
       if (!colorImg) {
-        message.error('Vui lòng chọn hình ảnh màu!');
+        toast.error('Vui lòng chọn hình ảnh màu!');
         return;
       }
       const requestBody = {

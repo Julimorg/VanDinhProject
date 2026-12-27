@@ -1,7 +1,7 @@
 import { docApi } from '@/Api/docApi';
 import { QueryKeys } from '@/Constant/query-key';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
+import { toast } from 'react-toastify';
 
 export const useDeleteDiary = () => {
   const queryClient = useQueryClient();
@@ -11,12 +11,12 @@ export const useDeleteDiary = () => {
       return await docApi.DeleteDiary(userId, diaryId);
     },
     onSuccess: () => {
-      message.success('Xoá phiếu nhập kho thành công!');
+      toast.success('Xoá phiếu nhập kho thành công!');
       queryClient.invalidateQueries({ queryKey: [QueryKeys.GET_ALL_DIARY]});
     },
     onError: (error: any) => {
       console.error('Lỗi khi xoá phiếu:', error);
-      message.error(error?.message || 'Có lỗi xảy ra khi xoá phiếu');
+      toast.error(error?.message || 'Có lỗi xảy ra khi xoá phiếu');
     },
   });
 };

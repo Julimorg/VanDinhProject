@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Form, Input, Select, DatePicker, message, Upload } from 'antd';
+import {Modal, Form, Input, Select, DatePicker, Upload} from 'antd';
 import type { IUsersResponse } from '@/Interface/Users/IGetUsers';
 import { UploadOutlined } from '@ant-design/icons';
 import { useUpdateUser } from '../Hook/useUpdateUser';
@@ -77,7 +77,7 @@ const UserModal: React.FC<UserModalProps> = ({ visible, onCancel, user }) => {
 
     // console.log('user.id:', user?.id); 
     if (!user?.id) {
-      message.error('Không tìm thấy ID user để cập nhật!');
+      toast.error('Không tìm thấy ID user để cập nhật!');
       return;
     }
     // console.log('Calling updateUser...');
@@ -129,7 +129,7 @@ const UserModal: React.FC<UserModalProps> = ({ visible, onCancel, user }) => {
               //? Validate size (ví dụ: max 2MB)
               const isLt5M = file.size / 1024 / 1024 < 2;
               if (!isLt5M) {
-                message.error('Ảnh không được vượt quá 5MB!');
+                toast.error('Ảnh không được vượt quá 5MB!');
               }
               return false;
             }}

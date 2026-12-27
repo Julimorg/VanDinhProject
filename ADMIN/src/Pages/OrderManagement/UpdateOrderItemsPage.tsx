@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  Table,
+import {Table,
   InputNumber,
   Typography,
   Button,
   Space,
-  message,
   Card,
   Spin,
   Popconfirm,
@@ -16,8 +14,7 @@ import {
   Select,
   Affix,
   Badge,
-  Tag,
-} from "antd";
+  Tag} from "antd";
 import {
   ArrowLeftOutlined,
   DeleteOutlined,
@@ -176,12 +173,12 @@ const UpdateOrderItemsPage: React.FC = () => {
   const handleAddSelected = () => {
     const ids = Object.keys(selectedProducts);
     if (ids.length === 0) {
-      message.warning("Vui lòng chọn ít nhất 1 sản phẩm!");
+      toast.warning("Vui lòng chọn ít nhất 1 sản phẩm!");
       return;
     }
     const missingVariant = ids.some((id) => !selectedProducts[id].variantId);
     if (missingVariant) {
-      message.warning("Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm đã chọn!");
+      toast.warning("Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm đã chọn!");
       return;
     }
 
@@ -204,7 +201,7 @@ const UpdateOrderItemsPage: React.FC = () => {
 
     setItems((prev) => [...prev, ...newProducts]);
     setSelectedProducts({});
-    message.success(`Đã thêm ${newProducts.length} sản phẩm vào đơn`);
+    toast.success(`Đã thêm ${newProducts.length} sản phẩm vào đơn`);
   };
 
   const handleSave = () => {

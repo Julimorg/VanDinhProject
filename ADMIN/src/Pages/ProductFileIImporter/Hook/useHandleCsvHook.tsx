@@ -1,7 +1,7 @@
 import { docApi } from '@/Api/docApi';
 import { validateCsvFile, downloadCsvFromBase64 } from '@/Utils/ulti';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
+import { toast } from 'react-toastify';
 
 export const useImportCsv = () => {
   const queryClient = useQueryClient();
@@ -17,13 +17,13 @@ export const useImportCsv = () => {
       return await docApi.ImportProductsCsv(file);
     },
     onSuccess: (data) => {
-      message.success(data.message || 'Import CSV thành công!');
+      toast.success(data.message || 'Import CSV thành công!');
       // Invalidate queries để refresh data
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
     onError: (error: any) => {
       console.error('Lỗi khi import CSV:', error);
-      message.error(error.message || 'Có lỗi xảy ra khi import CSV');
+      toast.error(error.message || 'Có lỗi xảy ra khi import CSV');
     },
   });
 };
@@ -42,14 +42,14 @@ export const useValidateCsv = () => {
     },
     onSuccess: (data) => {
       if (data.data.is_valid) {
-        message.success('File CSV hợp lệ!');
+        toast.success('File CSV hợp lệ!');
       } else {
-        message.warning(`File CSV có ${data.data.error_count} lỗi!`);
+        toast.warning(`File CSV có ${data.data.error_count} lỗi!`);
       }
     },
     onError: (error: any) => {
       console.error('Lỗi khi validate CSV:', error);
-      message.error(error.message || 'Có lỗi xảy ra khi validate CSV');
+      toast.error(error.message || 'Có lỗi xảy ra khi validate CSV');
     },
   });
 };
@@ -63,11 +63,11 @@ export const useDownloadTemplate = () => {
     onSuccess: (data) => {
       const { file_content_base64, file_name } = data.data;
       downloadCsvFromBase64(file_content_base64, file_name);
-      message.success('Đã tải template CSV thành công!');
+      toast.success('Đã tải template CSV thành công!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi tải template:', error);
-      message.error('Có lỗi xảy ra khi tải template');
+      toast.error('Có lỗi xảy ra khi tải template');
     },
   });
 };
@@ -81,11 +81,11 @@ export const useExportAllProducts = () => {
     onSuccess: (data) => {
       const { file_content_base64, file_name } = data.data;
       downloadCsvFromBase64(file_content_base64, file_name);
-      message.success(`Đã xuất ${data.data.total_records} sản phẩm thành công!`);
+      toast.success(`Đã xuất ${data.data.total_records} sản phẩm thành công!`);
     },
     onError: (error: any) => {
       console.error('Lỗi khi export CSV:', error);
-      message.error('Có lỗi xảy ra khi export CSV');
+      toast.error('Có lỗi xảy ra khi export CSV');
     },
   });
 };

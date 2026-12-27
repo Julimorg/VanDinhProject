@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'; // Thêm useCallback cho reset
-import { message } from 'antd';
+
 import type { UploadProps, UploadFile, UploadChangeParam, RcFile } from 'antd/es/upload';
+import { toast } from 'react-toastify';
 
 interface UseImageUploadOptions {
   allowedTypes?: string[];
@@ -30,13 +31,13 @@ export const useUploadImgFile = (options: UseImageUploadOptions = {}) => {
       const rawFile = currentFile.originFileObj as RcFile;
 
       if (!allowedTypes.includes(rawFile.type)) {
-        message.error('File không hợp lệ! Chỉ chấp nhận định dạng: JPG, JPEG, PNG, GIF, BMP, WEBP.');
+        toast.error('File không hợp lệ! Chỉ chấp nhận định dạng: JPG, JPEG, PNG, GIF, BMP, WEBP.');
         updatedFileList = updatedFileList.slice(0, -1);
         return;
       }
 
       if (rawFile.size && rawFile.size > maxSize) {
-        message.error('File quá lớn! Kích thước tối đa là 2MB.');
+        toast.error('File quá lớn! Kích thước tối đa là 2MB.');
         updatedFileList = updatedFileList.slice(0, -1);
         return;
       }
@@ -50,7 +51,7 @@ export const useUploadImgFile = (options: UseImageUploadOptions = {}) => {
             }
           : file
       );
-      message.success('File ảnh hợp lệ đã được chọn!');
+      toast.success('File ảnh hợp lệ đã được chọn!');
     }
 
     updatedFileList = updatedFileList.slice(-maxCount);

@@ -1,8 +1,9 @@
 
 import React from 'react';
-import { Upload, message } from 'antd';
+import {Upload} from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload/interface';
+import { toast } from 'react-toastify';
 
 interface SingleImageUploadProps {
   value?: UploadFile[]; 
@@ -21,9 +22,8 @@ const SingleImageUpload: React.FC<SingleImageUploadProps> = ({
     const { fileList } = info;
     const normalizedList = fileList.slice(-1); 
 
-
     if (normalizedList.length > 0 && normalizedList[0].size > maxSize * 1024 * 1024) {
-      message.error(`Ảnh không được vượt quá ${maxSize}MB!`);
+      toast.error(`Ảnh không được vượt quá ${maxSize}MB!`);
       return;
     }
 

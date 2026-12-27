@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { docApi } from '@/Api/docApi';
-import { message } from 'antd';
+
 import type { Dayjs } from 'dayjs';
 import { IExportExcelFileRequest } from '@/Interface/File/IExportExcelFile';
+import { toast } from 'react-toastify';
 
 export const useExportExcel = () => {
   return useMutation({
@@ -38,11 +39,11 @@ export const useExportExcel = () => {
       return blob;
     },
     onSuccess: () => {
-      message.success('Đã xuất Excel thành công!');
+      toast.success('Đã xuất Excel thành công!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi xuất Excel:', error);
-      message.error('Có lỗi xảy ra khi xuất Excel');
+      toast.error('Có lỗi xảy ra khi xuất Excel');
     },
   });
 };

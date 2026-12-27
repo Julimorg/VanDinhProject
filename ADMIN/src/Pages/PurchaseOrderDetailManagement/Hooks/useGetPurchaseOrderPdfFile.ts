@@ -1,7 +1,7 @@
 
 import { docApi } from '@/Api/docApi';
 import { useMutation } from '@tanstack/react-query';
-import { message } from 'antd';
+import { toast } from 'react-toastify';
 
 const downloadPDFFromBase64 = (base64: string, filename: string) => {
   const byteCharacters = atob(base64);
@@ -29,11 +29,11 @@ export const useExportPurchasePDF = () => {
 
       const base64 = response?.data ?? response;
       downloadPDFFromBase64(base64, `phieu-nhap-kho-${purchaseOrderId}.pdf`);
-      message.success('Xuất PDF thành công!');
+      toast.success('Xuất PDF thành công!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi xuất PDF:', error);
-      message.error(error?.message || 'Có lỗi xảy ra khi xuất PDF');
+      toast.error(error?.message || 'Có lỗi xảy ra khi xuất PDF');
     },
   });
 };

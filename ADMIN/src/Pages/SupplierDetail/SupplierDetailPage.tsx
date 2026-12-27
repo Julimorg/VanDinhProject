@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Card, Typography, Button, Spin, Empty, Menu, Tag, Input, Pagination, message, Avatar, Space, Upload, Modal, List,
-} from 'antd';
+import {Card, Typography, Button, Spin, Empty, Menu, Tag, Input, Pagination, Avatar, Space, Upload, Modal, List} from 'antd';
 import type { MenuProps } from 'antd';
 import {
   ArrowLeftOutlined, AppstoreOutlined, FolderOutlined, InboxOutlined,
@@ -23,6 +21,7 @@ import {
   useExportColorExcel,
   ImportExcelError,
 } from './hooks/useImportColorExcel';
+import { toast } from 'react-toastify';
 
 const { Title, Text } = Typography;
 
@@ -36,7 +35,7 @@ const ColorSwatchCard: React.FC<ColorSwatchCardProps> = ({ color, onEdit, onDele
   const handleCopy = () => {
     const code = color.colorCode || color.hexCode;
     navigator.clipboard.writeText(code);
-    message.success(`Đã copy mã màu: ${code}`);
+    toast.success(`Đã copy mã màu: ${code}`);
   };
 
   return (

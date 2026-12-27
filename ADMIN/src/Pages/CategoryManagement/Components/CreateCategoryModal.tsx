@@ -1,9 +1,10 @@
 import React from 'react';
-import { Modal, Form, Input, Upload, Select, message } from 'antd';
+import {Modal, Form, Input, Upload, Select} from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useCreateCategory } from '../Hook/useCreateCategory';
 import { ICreateCategoryRequest } from '@/Interface/Category/ICreateCategory';
 import { PRODUC_TYPE_OPTIONS } from '@/Interface/Product/ProducType';
+import { toast } from 'react-toastify';
 
 interface CreateCategoryModalProps {
   open: boolean;
@@ -15,12 +16,12 @@ const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({ open, onCance
 
   const { mutate: createCategory, isPending } = useCreateCategory({
     onSuccess: () => {
-      message.success('Tạo danh mục thành công!');
+      toast.success('Tạo danh mục thành công!');
       form.resetFields();
       onCancel();
     },
     onError: (err) => {
-      message.error(`Lỗi tạo danh mục: ${err.message || 'Có lỗi xảy ra'}`);
+      toast.error(`Lỗi tạo danh mục: ${err.message || 'Có lỗi xảy ra'}`);
     },
   });
 
@@ -78,7 +79,6 @@ const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({ open, onCance
             <p className="ant-upload-hint">Chỉ chọn 1 ảnh (.jpg, .png, .jpeg)</p>
           </Upload.Dragger>
         </Form.Item>
-
 
         <Form.Item
           name="categoryName"

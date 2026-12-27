@@ -2,7 +2,7 @@ import { docApi } from "@/Api/docApi";
 import { QueryKeys } from "@/Constant/query-key";
 import { IUpdateDiaryReq } from "@/Interface/Diary/UpdateDiary";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
-import { message } from "antd";
+import { toast } from 'react-toastify';
 
 export const useUpdateDiary = () => {
   const queryClient = useQueryClient();
@@ -20,12 +20,12 @@ export const useUpdateDiary = () => {
       return await docApi.UpdateDiary(userId, diaryId, payload);
     },
     onSuccess: () => {
-      message.success('Cập nhật phiếu nhật kí thành công!');
+      toast.success('Cập nhật phiếu nhật kí thành công!');
      queryClient.invalidateQueries({queryKey: [QueryKeys.GET_ALL_DIARY]});
     },
     onError: (error: any) => {
       console.error('Lỗi khi cập nhật:', error);
-      message.error(error?.message || 'Có lỗi xảy ra khi cập nhật phiếu');
+      toast.error(error?.message || 'Có lỗi xảy ra khi cập nhật phiếu');
     },
   });
 };

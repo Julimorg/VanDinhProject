@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import {
-    Card, Form, Input, Button, Select, message, InputNumber, Row, Col,
-    Tag, Typography, Divider, Table
-} from 'antd';
+import {Card, Form, Input, Button, Select, InputNumber, Row, Col,
+    Tag, Typography, Divider, Table} from 'antd';
 import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeftOutlined, ShoppingCartOutlined, UserOutlined,
@@ -19,7 +17,6 @@ import { useDebounce } from "@/Hook/useDebounce";
 import { toast } from "react-toastify";
 import { useGetSupplierSelections } from './Hook/useGetSupplierSelection';
 import { formatCurrency } from '@/Utils/ulti';
-
 
 const { Title, Text } = Typography;
 
@@ -188,16 +185,16 @@ const CreateOrderPage: React.FC = () => {
     const handleSubmit = (values: any) => {
         const selectedIds = Object.keys(selectedProducts);
         if (selectedIds.length === 0) {
-            message.warning('Vui lòng chọn ít nhất 1 sản phẩm!');
+            toast.warning('Vui lòng chọn ít nhất 1 sản phẩm!');
             return;
         }
         if (!values.userId) {
-            message.error('Vui lòng chọn khách hàng!');
+            toast.error('Vui lòng chọn khách hàng!');
             return;
         }
         const missingVariant = selectedIds.some((id) => !selectedProducts[id].variantId);
         if (missingVariant) {
-            message.error('Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm đã chọn!');
+            toast.error('Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm đã chọn!');
             return;
         }
 

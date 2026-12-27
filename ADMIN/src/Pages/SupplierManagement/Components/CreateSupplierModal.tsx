@@ -1,11 +1,10 @@
 import React from 'react'; 
-import { Modal, Form, Input, Upload, Button, message } from 'antd';
+import {Modal, Form, Input, Upload, Button} from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { useCreateSupplier } from '../Hook/useCreateSupplier';
 import { ICreateSupplierRequest } from '@/Interface/Supplier/ICreateSupplier';
 import { toast } from 'react-toastify';
 import { useUploadImgFile } from '@/Hook/useUploadImgFile';
-
 
 interface CreateSupplierModalProps {
   visible: boolean;
@@ -37,7 +36,7 @@ const CreateSupplierModal: React.FC<CreateSupplierModalProps> = ({ visible, onCa
   const handleSubmit = (values: any) => {
     const file = upload.getCurrentFile();
     if (!file) {
-      message.error('Vui lòng chọn ảnh nhà cung cấp!');
+      toast.error('Vui lòng chọn ảnh nhà cung cấp!');
       return;
     }
 

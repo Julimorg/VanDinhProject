@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Modal, 
+import {Modal, 
   Form, 
   Input, 
   Upload, 
   DatePicker,
   Button, 
   Space, 
-  message, 
-  Typography 
-} from 'antd';
+  Typography} from 'antd';
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
 import type { RcFile, UploadFile } from 'antd/es/upload/interface';
 import dayjs from 'dayjs';
@@ -19,6 +16,7 @@ import { IUdpateMyProfileRequest } from '@/Interface/Users/IUpdateMyProfile';
 import { useAuthStore } from '@/Store/IAuth';
 import { AxiosError } from 'axios';
 import { useQueryClient } from '@tanstack/react-query'; 
+import { toast } from 'react-toastify';
 
 interface FormValues {
   lastName: string; 
@@ -54,14 +52,14 @@ const UpdateProfileModal: React.FC<UpdateProfileModalProps> = ({
   const mutation = useUpdateMyProfile(userId || '', {
     onSuccess: () => {
     //   console.log('Success response:', responseData); 
-      message.success('Cập nhật hồ sơ thành công!');
+      toast.success('Cập nhật hồ sơ thành công!');
  
       queryClient.invalidateQueries({ queryKey: ['myProfile', userId] });
       onUpdateSuccess();
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       const errorMessage = error?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật hồ sơ!';
-      message.error(errorMessage);
+      toast.error(errorMessage);
     },
   });
 
@@ -131,11 +129,11 @@ const UpdateProfileModal: React.FC<UpdateProfileModalProps> = ({
   const beforeUpload = (file: RcFile) => {
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp'];
     if (!allowedTypes.includes(file.type || '')) {
-      message.error('Chỉ chấp nhận file ảnh: JPEG, JPG, PNG, GIF, BMP, WEBP!');
+      toast.error('Chỉ chấp nhận file ảnh: JPEG, JPG, PNG, GIF, BMP, WEBP!');
       return false;
     }
     if (file.size && file.size > 2 * 1024 * 1024) { 
-      message.error('File quá lớn! Tối đa 2MB.');
+      toast.error('File quá lớn! Tối đa 2MB.');
       return false;
     }
     return true;

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Modal, Form, Input, Select, Upload, DatePicker, Button, message } from 'antd';
+import {Modal, Form, Input, Select, Upload, DatePicker, Button} from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs'; 
 import type { UploadProps } from 'antd/es/upload';
 // import type { RcFile } from 'antd/es/upload/interface'; 
 import { useCreateUser } from '../Hook/useCreateUser';
 import { ICreateUserRequest } from '@/Interface/Users/ICreateUser';
+import { toast } from 'react-toastify';
 
 interface UserCreateModalProps {
   visible: boolean;
@@ -17,12 +18,12 @@ const UserCreateModal: React.FC<UserCreateModalProps> = ({ visible, onCancel }) 
 
   const { mutate: createUser, isPending } = useCreateUser({
     onSuccess: () => {
-      message.success('Tạo người dùng thành công!');
+      toast.success('Tạo người dùng thành công!');
       form.resetFields(); 
       onCancel();
     },
     onError: (err) => {
-      message.error(`Lỗi tạo người dùng: ${err.message || 'Có lỗi xảy ra'}`);
+      toast.error(`Lỗi tạo người dùng: ${err.message || 'Có lỗi xảy ra'}`);
     },
   });
 

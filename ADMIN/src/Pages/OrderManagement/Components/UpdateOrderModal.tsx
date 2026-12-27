@@ -1,6 +1,6 @@
 // UpdateOrderModal.tsx
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Input, Select, Row, Col, Typography, Button, message, Spin, Card, Space, Divider } from 'antd';
+import {Modal, Form, Input, Select, Row, Col, Typography, Button, Spin, Card, Space, Divider} from 'antd';
 import { ShoppingOutlined, UserOutlined, CreditCardOutlined, EnvironmentOutlined } from '@ant-design/icons';
 import { useUpdateOrder } from '../Hook/useUpdateOrder';
 import { useGetUserSelections } from '../Hook/useGetUserSelection';
@@ -60,7 +60,7 @@ const UpdateOrderModal: React.FC<UpdateOrderModalProps> = ({
           shipAddress: res.data.shipAddress ?? '',
         });
       } catch {
-        message.error('Không thể load chi tiết đơn hàng');
+        toast.error('Không thể load chi tiết đơn hàng');
       } finally {
         setLoadingOrder(false);
       }
@@ -79,7 +79,7 @@ const UpdateOrderModal: React.FC<UpdateOrderModalProps> = ({
       };
       await updateOrderMutation.mutateAsync(payload);
     } catch (error: any) {
-      message.error(`Cập nhật thất bại: ${error.message || error}`);
+      toast.error(`Cập nhật thất bại: ${error.message || error}`);
     }
   };
 

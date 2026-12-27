@@ -2,7 +2,7 @@ import { docApi } from '@/Api/docApi';
 import { IImportRowError } from '@/Interface/Product/IImportExcelFile';
 import { downloadBinaryFromBase64 } from '@/Utils/ulti';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
+import { toast } from 'react-toastify';
 
 export interface ImportExcelError extends Error {
   rowErrors?: IImportRowError[];
@@ -25,13 +25,13 @@ export const useImportProductExcel = () => {
       }
     },
     onSuccess: (data) => {
-      message.success(data.message || `Import thành công ${data.data?.importedCount ?? 0} sản phẩm!`);
+      toast.success(data.message || `Import thành công ${data.data?.importedCount ?? 0} sản phẩm!`);
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
     onError: (error: ImportExcelError) => {
       console.error('Lỗi khi import Excel:', error);
       if (!error.rowErrors?.length) {
-        message.error(error.message || 'Có lỗi xảy ra khi import Excel');
+        toast.error(error.message || 'Có lỗi xảy ra khi import Excel');
       }
       // Nếu có rowErrors, component tự hiển thị chi tiết qua modal (xem ProductList.tsx)
     },
@@ -47,15 +47,15 @@ export const useDownloadProductImportTemplate = () => {
     onSuccess: (res) => {
       const base64 = res.data;
       if (!base64) {
-        message.error('Không nhận được dữ liệu template');
+        toast.error('Không nhận được dữ liệu template');
         return;
       }
       downloadBinaryFromBase64(base64, 'product_import_template.xlsx');
-      message.success('Đã tải template thành công!');
+      toast.success('Đã tải template thành công!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi tải template:', error);
-      message.error('Có lỗi xảy ra khi tải template');
+      toast.error('Có lỗi xảy ra khi tải template');
     },
   });
 };
@@ -68,15 +68,15 @@ export const useExportProductExcel = () => {
     onSuccess: (res) => {
       const base64 = res.data;
       if (!base64) {
-        message.error('Không nhận được dữ liệu xuất file');
+        toast.error('Không nhận được dữ liệu xuất file');
         return;
       }
       downloadBinaryFromBase64(base64, 'product_export.xlsx');
-      message.success('Đã xuất file Excel thành công!');
+      toast.success('Đã xuất file Excel thành công!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi xuất Excel:', error);
-      message.error('Có lỗi xảy ra khi xuất file Excel');
+      toast.error('Có lỗi xảy ra khi xuất file Excel');
     },
   });
 };

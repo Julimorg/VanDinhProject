@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Form, Input, Button, Select, message, InputNumber, Row, Col, Space, Tag } from 'antd';
+import {Modal, Form, Input, Button, Select, InputNumber, Row, Col, Space, Tag} from 'antd';
 import { useCreateOrder } from '../Hook/useCreateOrder';
 import { useGetUserSelections } from '../Hook/useGetUserSelection';
 import { useGetProductSelections } from '../Hook/useGetProductSelection';
 import { useGetProductDetail } from '@/Pages/ProductManagement/Hook/useGetProductDetail';
 import { ICreateOrderRequest } from '@/Interface/Order/ICreateOrder';
 import { formatCurrency } from '@/Utils/ulti';
+import { toast } from 'react-toastify';
 
 interface CreateOrderModalProps {
   open: boolean;
@@ -92,14 +93,14 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
 
   const { mutate: createOrder, isPending } = useCreateOrder({
     onSuccess: () => {
-      message.success('Tạo đơn hàng thành công!');
+      toast.success('Tạo đơn hàng thành công!');
       form.resetFields();
       setOrderItems([]);
       setSelectedProductIds([]);
       onSuccess();
     },
     onError: (err: any) => {
-      message.error(`Tạo đơn hàng thất bại: ${err?.message ?? err}`);
+      toast.error(`Tạo đơn hàng thất bại: ${err?.message ?? err}`);
     },
   });
 
@@ -136,18 +137,18 @@ const CreateOrderModal: React.FC<CreateOrderModalProps> = ({ open, onClose, onSu
 
   const handleSubmit = (values: any) => {
     if (orderItems.length === 0) {
-      message.warning('Vui lòng chọn ít nhất 1 sản phẩm!');
+      toast.warning('Vui lòng chọn ít nhất 1 sản phẩm!');
       return;
     }
 
     if (!values.userId) {
-      message.error('Vui lòng chọn khách hàng!');
+      toast.error('Vui lòng chọn khách hàng!');
       return;
     }
 
     const missingVariant = orderItems.some((it) => !it.variantId);
     if (missingVariant) {
-      message.error('Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm!');
+      toast.error('Vui lòng chọn biến thể cụ thể cho mỗi sản phẩm!');
       return;
     }
 
