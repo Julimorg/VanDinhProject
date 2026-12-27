@@ -52,6 +52,7 @@ export const usePrintDiaryInvoicePdf = () => {
     onSuccess: (response: any) => {
       const base64 = response?.data ?? response;
       printPDFFromBase64(base64);
+      toast.success('Đã mở hộp thoại in hóa đơn!');
     },
     onError: (error: any) => {
       console.error('Lỗi khi in hóa đơn:', error);
