@@ -267,6 +267,75 @@ public class ProductService implements ProductPublicService {
         return productVariantMapper.toDto(savedVariant);
     }
 
+    /** Ban "fast path" cua createProduct(), dung rieng cho import Excel hang loat: nhan thang
+     * Supplier/Category/Color entity da duoc resolve san (vd tu cache cua ProductImportService)
+     * thay vi tu fetch lai tung dong tu DB, va BO QUA cac check existsBySku/existsByProductName
+     * - vi ProductImportService da tu kiem tra 2 dieu nay bang cache cua rieng no truoc khi goi
+     * ham nay (xem ProductImportService.saveAll()). KHONG dung ham nay cho luong tao 1 san pham
+     * rieng le (API /products) - luong do phai di qua createProduct() o tren de duoc kiem tra
+     * day du. */
+    @Transactional
+    public Product createProductBulk(CreateProductReq request,
+                                     com.example.persistence.entity.Supplier supplier,
+                                     com.example.persistence.entity.Category category,
+                                     com.example.persistence.entity.Color color) {
+
+        if (request.getQuantity() > 10000000) {
+            throw new AppException(ErrorCode.PRODUCT_EXCEED_LIMIT);
+        } else if (request.getQuantity() <= 0) {
+            throw new AppException(ErrorCode.PRODUCT_QUANTITY_CAN_NOT_BE_NEGATIVE);
+        }
+
+        Product product = productMapper.toCreateProduct(request);
+        product.setProductImage(new ArrayList<>());
+
+        productHelpClassService.checkSupplierCategoryAndSetThemIntoProduct(product, supplier, category);
+
+        Product savedProduct = productRepository.save(product);
+
+        ProductVariant variant = productVariantMapper.toCreateVariant(request);
+        variant.setProduct(savedProduct);
+        variant.setStatus(com.example.persistence.enumTable.ProductStatusType.ONLINE);
+        ProductVariant savedVariant = productVariantRepository.save(variant);
+
+        productSelfTypeService.attachNewDetailByType(savedProduct, savedVariant, color,
+                request.getSurfaceType(), request.getToolType(), request.getToolSize(),
+                request.getChemicalType(), request.getExtraSpecs());
+
+        publisher.publishEvent(SearchIndexEvent.builder()
+                .id("P_" + savedProduct.getProductId())
+                .type("PRODUCT")
+                .entityId(savedProduct.getProductId())
+                .name(savedProduct.getProductName())
+                .image("https://placehold.net/default.png")
+                .price(savedVariant.getPrice())
+                .build());
+
+        return savedProduct;
+    }
+
+    /** Ban "fast path" cua createProductVariant() - xem javadoc cua createProductBulk() o tren. */
+    @Transactional
+    public ProductVariant createProductVariantBulk(Product product,
+                                                   CreateProductVariantReq request,
+                                                   com.example.persistence.entity.Color color) {
+
+        if (request.getQuantity() < 0) {
+            throw new AppException(ErrorCode.PRODUCT_QUANTITY_CAN_NOT_BE_NEGATIVE);
+        }
+
+        ProductVariant variant = productVariantMapper.toCreateVariant(request);
+        variant.setProduct(product);
+        variant.setStatus(com.example.persistence.enumTable.ProductStatusType.ONLINE);
+        ProductVariant savedVariant = productVariantRepository.save(variant);
+
+        productSelfTypeService.attachNewDetailByType(product, savedVariant, color,
+                request.getSurfaceType(), request.getToolType(), request.getToolSize(),
+                request.getChemicalType(), request.getExtraSpecs());
+
+        return savedVariant;
+    }
+
     @Transactional
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public ProductVariantRes updateProductVariant(String variantId, UpdateProductVariantReq request) {

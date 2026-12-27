@@ -52,14 +52,21 @@ public class ProductHelpClassService {
     public void checkSupplierCategoryAndSetThemIntoProduct(Product product,
                                                            String supplierId,
                                                            String categoryId){
+        Supplier supplier = supplierId != null ? supplierInternalService.getSupplierById(supplierId) : null;
+        Category category = categoryId != null ? categoryInternalService.getCategory(categoryId) : null;
+        checkSupplierCategoryAndSetThemIntoProduct(product, supplier, category);
+    }
 
-        if (supplierId != null){
-            Supplier supplier = supplierInternalService.getSupplierById(supplierId);
+    /** Ban entity-truc-tiep cua ham tren - dung khi caller (vd import Excel hang loat) da san co
+     * Supplier/Category trong cache cua rieng no, tranh phai fetch lai tung dong tu DB. */
+    public void checkSupplierCategoryAndSetThemIntoProduct(Product product,
+                                                           Supplier supplier,
+                                                           Category category){
+        if (supplier != null){
             product.setSupplier(supplier);
         }
 
-        if (categoryId != null){
-            Category category = categoryInternalService.getCategory(categoryId);
+        if (category != null){
             product.setCategory(category);
             product.setProductType(category.getType());
         }

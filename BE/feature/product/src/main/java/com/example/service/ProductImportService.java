@@ -4,6 +4,8 @@ import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.product.request.CreateProductReq;
 import com.example.common.dto.product.request.CreateProductVariantReq;
 import com.example.common.dto.product.request.ProductExcelRow;
+import com.example.common.enums.ErrorCode;
+import com.example.common.exception.AppException;
 import com.example.common.interfaces.category.CategoryInternalService;
 import com.example.common.interfaces.color.ColorInternalService;
 import com.example.common.interfaces.importExcel.ImportableExcel;
@@ -34,6 +36,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
     private final ProductService productService;
     private final ProductRepository productRepository;
+    private final com.example.repository.ProductVariantRepository productVariantRepository;
     private final CategoryInternalService categoryInternalService;
     private final SupplierInternalService supplierInternalService;
     private final ColorInternalService colorInternalService;
@@ -46,6 +49,16 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     private final ThreadLocal<List<Category>> categoryCache = new ThreadLocal<>();
     private final ThreadLocal<List<Color>> colorCache = new ThreadLocal<>();
 
+    //* Cache rieng cho saveAll() - khac voi 3 cache tren (chi dung de resolve ten->id trong
+    //* mapRow()), 2 cache nay tranh N+1 o chinh buoc GHI: truoc day moi dong goi
+    //* productService.createProduct()/createProductVariant(), ca 2 ham nay deu tu rieng query
+    //* existsBySku()/findById() tu DB - tren file hang nghin dong thi thanh hang nghin round-trip
+    //* toi DB, chinh la nguyen nhan import cham (thay duoc qua debug SQL log: 1 select truoc
+    //* moi insert). Preload het 1 lan trong beforeImport(), cap nhat dan trong luc loop qua
+    //* saveAll() (khong query lai DB giua chung).
+    private final ThreadLocal<Set<String>> existingSkuCache = new ThreadLocal<>();
+    private final ThreadLocal<Map<String, Product>> productByNameCache = new ThreadLocal<>();
+
     @Override
     public void beforeImport() {
         List<Supplier> suppliers = supplierInternalService.getAllSuppliers();
@@ -54,8 +67,18 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         supplierCache.set(suppliers);
         categoryCache.set(categories);
         colorCache.set(colors);
-        log.info("Preloaded import lookup cache: {} suppliers, {} categories, {} colors",
-                suppliers.size(), categories.size(), colors.size());
+
+        existingSkuCache.set(new HashSet<>(productVariantRepository.findAllSkus()));
+
+        Map<String, Product> productsByName = new HashMap<>();
+        for (Product product : productRepository.findAll()) {
+            productsByName.putIfAbsent(product.getProductName(), product);
+        }
+        productByNameCache.set(productsByName);
+
+        log.info("Preloaded import lookup cache: {} suppliers, {} categories, {} colors, {} skus, {} products",
+                suppliers.size(), categories.size(), colors.size(),
+                existingSkuCache.get().size(), productsByName.size());
     }
 
     @Override
@@ -63,6 +86,8 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         supplierCache.remove();
         categoryCache.remove();
         colorCache.remove();
+        existingSkuCache.remove();
+        productByNameCache.remove();
     }
 
     private List<Supplier> allSuppliers() {
@@ -78,6 +103,45 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     private List<Color> allColors() {
         List<Color> cached = colorCache.get();
         return cached != null ? cached : colorInternalService.getAllColors();
+    }
+
+    //* Lay THANG entity tu cache theo id (allSuppliers()/allCategories()/allColors() da co san
+    //* trong bo nho tu beforeImport()) - dung cho saveAll() de truyen entity thang vao
+    //* ProductService.createProductBulk()/createProductVariantBulk(), tranh phai
+    //* getSupplierById()/getCategory()/getColorById() query lai DB cho tung dong.
+    private Supplier supplierById(String supplierId) {
+        if (!StringUtils.hasText(supplierId)) return null;
+        return allSuppliers().stream()
+                .filter(s -> supplierId.equals(s.getSupplierId()))
+                .findFirst()
+                .orElseGet(() -> supplierInternalService.getSupplierById(supplierId));
+    }
+
+    private Category categoryById(String categoryId) {
+        if (!StringUtils.hasText(categoryId)) return null;
+        return allCategories().stream()
+                .filter(c -> categoryId.equals(c.getCategoryId()))
+                .findFirst()
+                .orElseGet(() -> categoryInternalService.getCategory(categoryId));
+    }
+
+    private Color colorById(String colorId) {
+        if (!StringUtils.hasText(colorId)) return null;
+        return allColors().stream()
+                .filter(c -> colorId.equals(c.getColorId()))
+                .findFirst()
+                .orElseGet(() -> colorInternalService.getColorById(colorId));
+    }
+
+    private boolean skuExistsInDb(String sku) {
+        Set<String> cached = existingSkuCache.get();
+        return cached != null ? cached.contains(sku) : productVariantRepository.existsBySku(sku);
+    }
+
+    private Product findExistingProductByName(String productName) {
+        Map<String, Product> cached = productByNameCache.get();
+        if (cached != null) return cached.get(productName);
+        return productRepository.findByProductName(productName).orElse(null);
     }
 
     @Override
@@ -257,26 +321,31 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         // cung "NP WEATHERGUARD SIEU BONG" nhung khac Base/quy cach) - dong nao gap ten
         // san pham lan dau thi tao Product moi, dong sau cung ten thi gan them lam variant
         // cua product do (ca trong file lan product da co san tu truoc trong DB).
-        Map<String, String> productIdByName = new HashMap<>();
+        Map<String, Product> productByName = new HashMap<>();
 
         for (ProductExcelRow row : validData) {
             if (!skusInFile.add(row.getSku())) {
-                throw new RuntimeException("Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
+                throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
+            }
+            if (skuExistsInDb(row.getSku())) {
+                throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) đã tồn tại trong hệ thống: " + row.getSku());
             }
 
-            String productId = productIdByName.get(row.getProductName());
-            if (productId == null) {
-                productId = productRepository.findByProductName(row.getProductName())
-                        .map(Product::getProductId)
-                        .orElse(null);
+            Product product = productByName.get(row.getProductName());
+            if (product == null) {
+                product = findExistingProductByName(row.getProductName());
             }
 
-            if (productId == null) {
-                var created = productService.createProduct(toCreateProductReq(row));
-                productIdByName.put(row.getProductName(), created.getProductId());
+            Color color = colorById(row.getColorId());
+
+            if (product == null) {
+                Supplier supplier = supplierById(row.getSupplierId());
+                Category category = categoryById(row.getCategoryId());
+                Product created = productService.createProductBulk(toCreateProductReq(row), supplier, category, color);
+                productByName.put(row.getProductName(), created);
             } else {
-                productService.createProductVariant(productId, toCreateProductVariantReq(row));
-                productIdByName.put(row.getProductName(), productId);
+                productService.createProductVariantBulk(product, toCreateProductVariantReq(row), color);
+                productByName.put(row.getProductName(), product);
             }
         }
     }

@@ -79,17 +79,29 @@ public class ProductSelfTypeService {
                                       String toolSize,
                                       String chemicalType,
                                       String extraSpecsJson) {
+        // colorId chi bat buoc khi san pham co mau co dinh/da dat ten (vd Bach Tuyet).
+        // Son pha mau theo Base (A/B/C/D) khong co mau co dinh nen khong co colorId -
+        // ma Base duoc luu o ProductVariant.variantLabel.
+        Color color = StringUtils.hasText(colorId) ? colorInternalService.getColorById(colorId) : null;
+        attachNewDetailByType(product, variant, color, surfaceType, toolType, toolSize, chemicalType, extraSpecsJson);
+    }
+
+    /** Ban entity-truc-tiep cua ham tren - dung khi caller (vd import Excel hang loat) da san co
+     * Color trong cache cua rieng no, tranh phai fetch lai tung dong tu DB. */
+    public void attachNewDetailByType(Product product,
+                                      ProductVariant variant,
+                                      Color color,
+                                      String surfaceType,
+                                      String toolType,
+                                      String toolSize,
+                                      String chemicalType,
+                                      String extraSpecsJson) {
         switch (product.getProductType()) {
             case PAINT -> {
                 if (!StringUtils.hasText(surfaceType)) {
                     throw new AppException(ErrorCode.PRODUCT_TYPE_FIELDS_REQUIRED);
                 }
-                // colorId chi bat buoc khi san pham co mau co dinh/da dat ten (vd Bach Tuyet).
-                // Son pha mau theo Base (A/B/C/D) khong co mau co dinh nen khong co colorId -
-                // ma Base duoc luu o ProductVariant.variantLabel.
-                Color color = null;
-                if (StringUtils.hasText(colorId)) {
-                    color = colorInternalService.getColorById(colorId);
+                if (color != null) {
                     requireColorFitsSupplier(color, product);
                 }
 
