@@ -253,13 +253,14 @@ public class ColorService implements ColorPublicService {
                 .toList();
 
         List<String> headers = List.of(
-                "Tên màu", "Mã màu", "Mã Hex", "Dòng màu", "Bộ sưu tập", "Kiểu hoàn thiện",
-                "Kích hoạt", "Nhà cung cấp", "Album", "Ngày tạo", "Ngày cập nhật"
+                "ID", "Tên màu", "Mã màu", "Mã Hex", "Dòng màu", "Bộ sưu tập", "Kiểu hoàn thiện",
+                "Kích hoạt", "Nhà cung cấp", "Supplier ID", "Album", "Album ID", "Ngày tạo", "Ngày cập nhật"
         );
 
         List<List<Object>> rows = new ArrayList<>();
         for (Color color : colors) {
             rows.add(List.of(
+                    nullSafe(color.getColorId()),
                     nullSafe(color.getColorName()),
                     nullSafe(color.getColorCode()),
                     nullSafe(color.getHexCode()),
@@ -268,7 +269,9 @@ public class ColorService implements ColorPublicService {
                     nullSafe(color.getFinishType()),
                     color.getIsActive() != null ? color.getIsActive() : true,
                     color.getSupplier() != null ? color.getSupplier().getSupplierName() : "",
+                    color.getSupplier() != null ? nullSafe(color.getSupplier().getSupplierId()) : "",
                     color.getAlbum() != null ? color.getAlbum().getAlbumName() : "",
+                    color.getAlbum() != null ? nullSafe(color.getAlbum().getAlbumId()) : "",
                     color.getCreateAt() != null ? color.getCreateAt() : "",
                     color.getUpdateAt() != null ? color.getUpdateAt() : ""
             ));

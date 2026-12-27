@@ -146,10 +146,11 @@ public class CategoryService implements CategoryPublicService {
     public byte[] exportCategoriesToExcel() {
         List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "categoryName"));
 
-        List<String> headers = List.of("Tên danh mục", "Loại", "Mô tả", "Ngày tạo", "Ngày cập nhật");
+        List<String> headers = List.of("ID", "Tên danh mục", "Loại", "Mô tả", "Ngày tạo", "Ngày cập nhật");
         List<List<Object>> rows = new ArrayList<>();
         for (Category category : categories) {
             rows.add(List.of(
+                    nullSafe(category.getCategoryId()),
                     nullSafe(category.getCategoryName()),
                     category.getType() != null ? category.getType().name() : "",
                     nullSafe(category.getCategoryDescription()),

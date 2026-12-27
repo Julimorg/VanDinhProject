@@ -345,7 +345,7 @@ public class ProductService implements ProductPublicService {
         List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "productName"));
 
         List<String> headers = List.of(
-                "Tên sản phẩm", "SKU", "Giá", "Số lượng", "Giảm giá (%)", "Nhà cung cấp", "Danh mục",
+                "Product ID", "Variant ID", "Tên sản phẩm", "SKU", "Giá", "Số lượng", "Giảm giá (%)", "Nhà cung cấp", "Danh mục",
                 "Mô tả", "Phân loại variant", "Quy cách", "Đơn vị", "Màu sắc (Paint)", "Bề mặt (Paint)",
                 "Loại dụng cụ (Tool)", "Kích thước (Tool)", "Loại hóa chất (Chemical)", "Trạng thái",
                 "Ngày tạo", "Ngày cập nhật"
@@ -378,6 +378,8 @@ public class ProductService implements ProductPublicService {
                 }
 
                 rows.add(List.of(
+                        nullSafe(product.getProductId()),
+                        nullSafe(variant.getVariantId()),
                         nullSafe(product.getProductName()),
                         nullSafe(variant.getSku()),
                         variant.getPrice() != null ? variant.getPrice() : "",

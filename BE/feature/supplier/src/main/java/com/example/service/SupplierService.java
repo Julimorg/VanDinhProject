@@ -147,10 +147,11 @@ public class SupplierService implements SupplierPublicService {
     public byte[] exportSuppliersToExcel() {
         List<Supplier> suppliers = supplierRepository.findAll(Sort.by(Sort.Direction.ASC, "supplierName"));
 
-        List<String> headers = List.of("Tên nhà cung cấp", "Địa chỉ", "Số điện thoại", "Email", "Ngày tạo", "Ngày cập nhật");
+        List<String> headers = List.of("ID", "Tên nhà cung cấp", "Địa chỉ", "Số điện thoại", "Email", "Ngày tạo", "Ngày cập nhật");
         List<List<Object>> rows = new ArrayList<>();
         for (Supplier supplier : suppliers) {
             rows.add(List.of(
+                    nullSafe(supplier.getSupplierId()),
                     nullSafe(supplier.getSupplierName()),
                     nullSafe(supplier.getSupplierAddress()),
                     nullSafe(supplier.getSupplierPhone()),
