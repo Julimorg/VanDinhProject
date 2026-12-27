@@ -7,6 +7,7 @@ import com.example.common.exception.AppException;
 import com.example.common.interfaces.color.ColorPublicService;
 import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.CloudinaryService;
+import com.example.common.service.ExcelExportService;
 import com.example.common.service.FileUploadService;
 import com.example.config.ColorSpecification;
 import com.example.mapper.AlbumMapper;
@@ -21,9 +22,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -52,6 +55,8 @@ public class ColorService implements ColorPublicService {
     private final ColorImportHandler colorImportHandler;
 
     private final ObjectMapper objectMapper;
+
+    private final ExcelExportService excelExportService;
 
     @Override
     public List<GetColorWithSupplierRes> getColorWithSupplier(String supplierId){
@@ -240,6 +245,40 @@ public class ColorService implements ColorPublicService {
         albumRepository.deleteById(albumId);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportColorsToExcel() {
+        List<Color> colors = colorRepository.findAllWithSupplier().stream()
+                .sorted(Comparator.comparing(Color::getColorName, Comparator.nullsLast(String::compareTo)))
+                .toList();
 
+        List<String> headers = List.of(
+                "Tên màu", "Mã màu", "Mã Hex", "Dòng màu", "Bộ sưu tập", "Kiểu hoàn thiện",
+                "Kích hoạt", "Nhà cung cấp", "Album", "Ngày tạo", "Ngày cập nhật"
+        );
+
+        List<List<Object>> rows = new ArrayList<>();
+        for (Color color : colors) {
+            rows.add(List.of(
+                    nullSafe(color.getColorName()),
+                    nullSafe(color.getColorCode()),
+                    nullSafe(color.getHexCode()),
+                    nullSafe(color.getColorFamily()),
+                    nullSafe(color.getColorCollection()),
+                    nullSafe(color.getFinishType()),
+                    color.getIsActive() != null ? color.getIsActive() : true,
+                    color.getSupplier() != null ? color.getSupplier().getSupplierName() : "",
+                    color.getAlbum() != null ? color.getAlbum().getAlbumName() : "",
+                    color.getCreateAt() != null ? color.getCreateAt() : "",
+                    color.getUpdateAt() != null ? color.getUpdateAt() : ""
+            ));
+        }
+
+        return excelExportService.exportToExcel("Màu sắc", headers, rows);
+    }
+
+    private String nullSafe(String value) {
+        return value != null ? value : "";
+    }
 
 }

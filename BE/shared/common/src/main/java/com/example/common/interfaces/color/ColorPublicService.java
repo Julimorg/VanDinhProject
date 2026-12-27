@@ -38,5 +38,7 @@ public interface ColorPublicService {
 
     void deleteAlbum(String albumId);
 
+    byte[] exportColorsToExcel();
+
 
 }

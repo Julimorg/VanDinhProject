@@ -1,5 +1,6 @@
 package com.example.controller;
 import com.cloudinary.Api;
+import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.dto.color.request.CreateAlbumReq;
 import com.example.common.dto.color.request.CreateColorReq;
 import com.example.common.dto.color.request.UpdateAlbumReq;
@@ -124,15 +125,35 @@ public class ColorController {
                 .build();
     }
 
-//    @PostMapping(value = "/excel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public ApiResponse<ImportColorRes> importExcel(@RequestParam("file") MultipartFile file) {
-//        return ApiResponse.<ImportColorRes>builder()
-//                .status_code(SuccessCode.IMPORT_COLOR_EXCEL.getStatusCode().value())
-//                .message(SuccessCode.IMPORT_COLOR_EXCEL.getMessage())
-//                .data(excelImportService.importExcel(file, colorImportHandler)) // ← đổi cho khớp engine của bạn
-//                .timestamp(LocalDateTime.now())
-//                .build();
-//    }
+    @PostMapping(value = "/import-excel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<ImportSummaryRes> importExcel(@RequestParam("file") MultipartFile file) {
+        return ApiResponse.<ImportSummaryRes>builder()
+                .status_code(SuccessCode.IMPORT_COLOR_EXCEL.getStatusCode().value())
+                .message(SuccessCode.IMPORT_COLOR_EXCEL.getMessage())
+                .data(excelImportService.importExcel(file, colorImportHandler))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @GetMapping("/import-template")
+    public ApiResponse<byte[]> downloadImportTemplate() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.IMPORT_TEMPLATE.getStatusCode().value())
+                .message(SuccessCode.IMPORT_TEMPLATE.getMessage())
+                .data(excelImportService.generateTemplate(colorImportHandler))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @GetMapping("/export-excel")
+    public ApiResponse<byte[]> exportColorsToExcel() {
+        return ApiResponse.<byte[]>builder()
+                .status_code(SuccessCode.EXPORT_COLOR_EXCEL_FILE.getStatusCode().value())
+                .message(SuccessCode.EXPORT_COLOR_EXCEL_FILE.getMessage())
+                .data(colorService.exportColorsToExcel())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
 
     @PostMapping(value = "/json/import-color", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ImportColorRes> importJson(@RequestParam("file") MultipartFile file) {

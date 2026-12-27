@@ -14,6 +14,8 @@ import com.example.repository.AlbumRepository;
 import com.example.repository.ColorRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -213,5 +215,68 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
         if (!StringUtils.hasText(raw)) return true;
         String v = raw.trim().toLowerCase();
         return !(v.equals("false") || v.equals("0") || v.equals("không") || v.equals("no"));
+    }
+
+    //* Them sheet tra cuu ID that cua NCC/Album vao file template, vi cot "Ma NCC"/"Ma Album"
+    //* can dung UUID that - khong the chon qua dropdown ten nhu cac module khac.
+    @Override
+    public void addReferenceSheets(XSSFWorkbook workbook) {
+        buildSupplierReferenceSheet(workbook);
+        buildAlbumReferenceSheet(workbook);
+    }
+
+    private void buildSupplierReferenceSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet("Danh mục NCC");
+        writeReferenceHeader(workbook, sheet, "Mã NCC (copy vào cột 'Mã NCC')", "Tên nhà cung cấp");
+
+        List<Supplier> suppliers = supplierInternalService.getAllSuppliers().stream()
+                .sorted(Comparator.comparing(Supplier::getSupplierName, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        int rowIdx = 1;
+        for (Supplier supplier : suppliers) {
+            Row row = sheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(supplier.getSupplierId());
+            row.createCell(1).setCellValue(supplier.getSupplierName());
+        }
+        sheet.setColumnWidth(0, 40 * 256);
+        sheet.setColumnWidth(1, 30 * 256);
+    }
+
+    private void buildAlbumReferenceSheet(XSSFWorkbook workbook) {
+        Sheet sheet = workbook.createSheet("Danh mục Album");
+        writeReferenceHeader(workbook, sheet, "Mã Album (copy vào cột 'Mã Album')", "Tên Album", "Nhà cung cấp");
+
+        List<Album> albums = albumRepository.findAll().stream()
+                .sorted(Comparator.comparing(Album::getAlbumName, Comparator.nullsLast(String::compareTo)))
+                .toList();
+
+        int rowIdx = 1;
+        for (Album album : albums) {
+            Row row = sheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(album.getAlbumId());
+            row.createCell(1).setCellValue(album.getAlbumName());
+            row.createCell(2).setCellValue(album.getSupplier() != null ? album.getSupplier().getSupplierName() : "");
+        }
+        sheet.setColumnWidth(0, 40 * 256);
+        sheet.setColumnWidth(1, 30 * 256);
+        sheet.setColumnWidth(2, 30 * 256);
+    }
+
+    private void writeReferenceHeader(XSSFWorkbook workbook, Sheet sheet, String... headers) {
+        CellStyle headerStyle = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setColor(IndexedColors.WHITE.getIndex());
+        headerStyle.setFont(font);
+        headerStyle.setFillForegroundColor(IndexedColors.DARK_BLUE.getIndex());
+        headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+        Row row = sheet.createRow(0);
+        for (int i = 0; i < headers.length; i++) {
+            Cell cell = row.createCell(i);
+            cell.setCellValue(headers[i]);
+            cell.setCellStyle(headerStyle);
+        }
     }
 }
