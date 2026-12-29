@@ -201,11 +201,11 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     @Override
     @Transactional
-    public void saveAll(List<ColorImportItemReq> validData) {
+    public int saveAll(List<ColorImportItemReq> validData) {
         checkDuplicateInFile(validData); // duplicate trong-file không detect được ở validateRow (không có state giữa các dòng)
 
         List<Color> colors = validData.stream().map(this::toEntity).toList();
-        colorRepository.saveAll(colors);
+        return colorRepository.saveAll(colors).size();
     }
 
     private Color toEntity(ColorImportItemReq item) {

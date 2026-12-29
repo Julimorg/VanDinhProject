@@ -74,7 +74,7 @@ public class CategoryImportService implements ImportableExcel<CategoryExcelRow> 
     }
 
     @Override
-    public void saveAll(List<CategoryExcelRow> validData) {
+    public int saveAll(List<CategoryExcelRow> validData) {
         Set<String> namesInFile = new HashSet<>();
         for (CategoryExcelRow row : validData) {
             if (!namesInFile.add(row.getCategoryName().trim().toLowerCase())) {
@@ -86,6 +86,7 @@ public class CategoryImportService implements ImportableExcel<CategoryExcelRow> 
                     .type(row.getType())
                     .build());
         }
+        return validData.size();
     }
 
     @Override

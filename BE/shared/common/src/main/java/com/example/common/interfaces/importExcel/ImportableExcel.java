@@ -14,7 +14,10 @@ public interface ImportableExcel<T> {
 
     List<String> validateRow(T data, int rowNumber);
 
-    void saveAll(List<T> validData);
+    //* Tra ve so dong THUC SU duoc luu (insert moi) - thuong bang validData.size(), nhung co the
+    //* nho hon neu implementation chon bo qua mot so dong (vd da ton tai san trong DB) thay vi
+    //* nem loi, de cho phep import lai cung 1 file nhieu lan ma khong bi chan boi du lieu da co.
+    int saveAll(List<T> validData);
 
     default String getSheetName() {
         return "Sheet1";

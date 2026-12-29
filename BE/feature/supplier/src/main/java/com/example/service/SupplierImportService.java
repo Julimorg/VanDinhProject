@@ -69,7 +69,7 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
     }
 
     @Override
-    public void saveAll(List<SupplierExcelRow> validData) {
+    public int saveAll(List<SupplierExcelRow> validData) {
         Set<String> namesInFile = new HashSet<>();
         Set<String> phonesInFile = new HashSet<>();
         Set<String> emailsInFile = new HashSet<>();
@@ -93,6 +93,7 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
                     .supplierEmail(row.getSupplierEmail())
                     .build());
         }
+        return validData.size();
     }
 
     @Override
