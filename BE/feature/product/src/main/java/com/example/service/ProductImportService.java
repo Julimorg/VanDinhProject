@@ -315,25 +315,33 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     }
 
     @Override
-    public void saveAll(List<ProductExcelRow> validData) {
+    public int saveAll(List<ProductExcelRow> validData) {
         Set<String> skusInFile = new HashSet<>();
         // Theo dung nghiep vu that: nhieu dong trong file co the cung 1 product line (vd
         // cung "NP WEATHERGUARD SIEU BONG" nhung khac Base/quy cach) - dong nao gap ten
         // san pham lan dau thi tao Product moi, dong sau cung ten thi gan them lam variant
         // cua product do (ca trong file lan product da co san tu truoc trong DB).
         Map<String, Product> productByName = new HashMap<>();
+        int savedCount = 0;
 
         for (ProductExcelRow row : validData) {
             if (!skusInFile.add(row.getSku())) {
                 throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
             }
-            if (skuExistsInDb(row.getSku())) {
-                throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) đã tồn tại trong hệ thống: " + row.getSku());
-            }
 
             Product product = productByName.get(row.getProductName());
             if (product == null) {
                 product = findExistingProductByName(row.getProductName());
+            }
+
+            //* Bo qua (khong insert, khong loi) neu SKU nay da ton tai san trong DB - cho phep
+            //* import lai CUNG 1 file nhieu lan (vd lan truoc bi timeout/dut giua chung) ma chi
+            //* insert tiep phan con thieu, thay vi phai loc thu cong phan da import thanh cong.
+            if (skuExistsInDb(row.getSku())) {
+                if (product != null) {
+                    productByName.put(row.getProductName(), product);
+                }
+                continue;
             }
 
             Color color = colorById(row.getColorId());
@@ -347,7 +355,9 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 productService.createProductVariantBulk(product, toCreateProductVariantReq(row), color);
                 productByName.put(row.getProductName(), product);
             }
+            savedCount++;
         }
+        return savedCount;
     }
 
     private CreateProductVariantReq toCreateProductVariantReq(ProductExcelRow row) {

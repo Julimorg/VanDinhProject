@@ -106,11 +106,17 @@ public class ExcelImportService {
                 throw new ExcelImportException(errors);
             }
 
-            importable.saveAll(validRows);
+            int savedCount = importable.saveAll(validRows);
+            int skippedCount = validRows.size() - savedCount;
+
+            String message = skippedCount > 0
+                    ? "Import thành công " + savedCount + " dòng (bỏ qua " + skippedCount + " dòng đã tồn tại sẵn)"
+                    : "Import thành công " + savedCount + " dòng";
 
             return ImportSummaryRes.builder()
-                    .importedCount(validRows.size())
-                    .message("Import thành công " + validRows.size() + " dòng")
+                    .importedCount(savedCount)
+                    .skippedCount(skippedCount)
+                    .message(message)
                     .build();
         } finally {
             importable.afterImport();
