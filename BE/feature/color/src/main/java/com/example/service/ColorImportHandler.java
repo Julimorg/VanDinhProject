@@ -1,6 +1,7 @@
 package com.example.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.color.request.ColorImportItemReq;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
@@ -201,11 +202,11 @@ public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     @Override
     @Transactional
-    public int saveAll(List<ColorImportItemReq> validData) {
+    public ImportSaveResult saveAll(List<ColorImportItemReq> validData) {
         checkDuplicateInFile(validData); // duplicate trong-file không detect được ở validateRow (không có state giữa các dòng)
 
         List<Color> colors = validData.stream().map(this::toEntity).toList();
-        return colorRepository.saveAll(colors).size();
+        return ImportSaveResult.allInserted(colorRepository.saveAll(colors).size());
     }
 
     private Color toEntity(ColorImportItemReq item) {

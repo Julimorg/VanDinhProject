@@ -2,6 +2,7 @@ package com.example.common.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.ImportExcelFile.Response.ImportRowErrorRes;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.ImportExcelFile.Response.ImportSummaryRes;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
@@ -106,15 +107,20 @@ public class ExcelImportService {
                 throw new ExcelImportException(errors);
             }
 
-            int savedCount = importable.saveAll(validRows);
-            int skippedCount = validRows.size() - savedCount;
+            ImportSaveResult saveResult = importable.saveAll(validRows);
+            int insertedCount = saveResult.getInsertedCount();
+            int updatedCount = saveResult.getUpdatedCount();
+            int skippedCount = validRows.size() - insertedCount - updatedCount;
 
-            String message = skippedCount > 0
-                    ? "Import thành công " + savedCount + " dòng (bỏ qua " + skippedCount + " dòng đã tồn tại sẵn)"
-                    : "Import thành công " + savedCount + " dòng";
+            List<String> parts = new ArrayList<>();
+            parts.add(insertedCount + " dòng mới");
+            if (updatedCount > 0) parts.add(updatedCount + " dòng được cập nhật");
+            if (skippedCount > 0) parts.add(skippedCount + " dòng bỏ qua (đã tồn tại sẵn)");
+            String message = "Import thành công: " + String.join(", ", parts);
 
             return ImportSummaryRes.builder()
-                    .importedCount(savedCount)
+                    .importedCount(insertedCount)
+                    .updatedCount(updatedCount)
                     .skippedCount(skippedCount)
                     .message(message)
                     .build();

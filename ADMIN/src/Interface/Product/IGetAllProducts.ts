@@ -14,6 +14,8 @@ export type IGetAllProductResponse = {
 
     categoryName: string,
 
+    productDescription: string | null,
+
     variantCount: number,
 
     minPrice: number,
@@ -21,6 +23,15 @@ export type IGetAllProductResponse = {
     maxPrice: number,
 
     totalQuantity: number,
+
+    // So bien the dang ban (status = ONLINE) tren tong so variantCount.
+    onlineVariantCount: number,
+
+    // So bien the con hang nhung sap het (xem BE LOW_STOCK_THRESHOLD).
+    lowStockCount: number,
+
+    // Muc giam gia cao nhat trong cac bien the (0 neu khong co bien the nao giam gia).
+    maxDiscount: number,
 
     createAt: string,
 

@@ -8,7 +8,6 @@ import {
   Typography,
   Image,
   Tag,
-  Carousel,
   Select,
   Spin,
   Alert,
@@ -16,6 +15,9 @@ import {
   Modal,
   Upload,
   Divider,
+  Tooltip,
+  Descriptions,
+  Avatar,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
@@ -33,6 +35,8 @@ import {
   BgColorsOutlined,
   ToolOutlined,
   ExperimentOutlined,
+  WarningOutlined,
+  PictureOutlined,
 } from '@ant-design/icons';
 import type { IGetAllProductResponse } from '@/Interface/Product/IGetAllProducts';
 import { useDebounce } from '@/Hook/useDebounce';
@@ -152,55 +156,47 @@ const ProductList: React.FC = () => {
     }
   }, [products]);
 
+  // Thiet ke lai table de hien du thong tin (gia/ton/trang thai variant/giam gia) ma khong tran:
+  // - Got thumbnail + ten san pham vao 1 cot, fix 2 dau (trai: san pham, phai: hanh dong) de
+  //   cuon ngang khong mat dau dong.
+  // - Cot "Tồn kho" gop them canh bao sap het hang (lowStockCount) thay vi tach rieng cot.
+  // - Cot "Giá" gop luon muc giam gia cao nhat (maxDiscount) neu co.
+  // - ID, mo ta, ngay tao, anh day du... chuyen vao dong mo rong (expandable row) - van xem duoc
+  //   day du khi can, nhung khong chiem cho tren dong chinh.
   const columns: ColumnsType<IGetAllProductResponse> = [
     {
-      title: 'ID',
-      dataIndex: 'productId',
-      key: 'productId',
-      width: 140,
-      ellipsis: true,
-    },
-    {
-      title: 'Tên sản phẩm',
+      title: 'Sản phẩm',
       dataIndex: 'productName',
       key: 'productName',
-      width: 200,
-      render: (text) => (
-        <Text strong style={{ fontSize: 15 }}>
-          {text}
-        </Text>
+      width: 260,
+      fixed: 'left',
+      render: (text: string, record) => (
+        <Space>
+          {record.productImage?.length > 0 ? (
+            <Image
+              src={record.productImage[0]}
+              alt={text}
+              width={44}
+              height={44}
+              style={{ objectFit: 'cover', borderRadius: 8 }}
+              preview={false}
+            />
+          ) : (
+            <Avatar shape="square" size={44} icon={<PictureOutlined />} />
+          )}
+          <Tooltip title={text}>
+            <Text strong style={{ fontSize: 14, maxWidth: 180 }} ellipsis>
+              {text}
+            </Text>
+          </Tooltip>
+        </Space>
       ),
-    },
-    {
-      title: 'Ảnh',
-      dataIndex: 'productImage',
-      key: 'productImage',
-      width: 140,
-      render: (images: string[]) =>
-        images.length > 0 ? (
-          <Carousel autoplay dots={false} arrows>
-            {images.map((img, idx) => (
-              <div key={idx}>
-                <Image
-                  src={img}
-                  alt="Product"
-                  width={110}
-                  height={110}
-                  style={{ objectFit: 'cover', borderRadius: 8 }}
-                  preview={false}
-                />
-              </div>
-            ))}
-          </Carousel>
-        ) : (
-          <Text type="secondary">No image</Text>
-        ),
     },
     {
       title: 'Loại',
       dataIndex: 'productType',
       key: 'productType',
-      width: 110,
+      width: 100,
       render: (type: string) => {
         const info = PRODUCT_TYPE_TAG_MAP[type];
         return info ? (
@@ -213,71 +209,83 @@ const ProductList: React.FC = () => {
       },
     },
     {
-      title: 'Số biến thể',
-      dataIndex: 'variantCount',
-      key: 'variantCount',
-      width: 110,
-      render: (count: number) => (
-        <Tag color="geekblue" style={{ fontSize: 14, padding: '2px 10px' }}>
-          {count}
-        </Tag>
-      ),
-    },
-    {
-      title: 'Tồn kho',
-      dataIndex: 'totalQuantity',
-      key: 'totalQuantity',
-      width: 110,
-      render: (qty: number) => (
-        <Tag color={qty > 0 ? 'blue' : 'red'} style={{ fontSize: 14, padding: '2px 10px' }}>
-          {qty}
-        </Tag>
-      ),
-    },
-    {
-      title: 'Khoảng giá',
-      key: 'priceRange',
-      width: 180,
-      render: (_, record) => (
-        <Text strong style={{ fontSize: 15 }}>
-          {record.minPrice === record.maxPrice
-            ? formatCurrency(record.minPrice)
-            : `${formatCurrency(record.minPrice)} - ${formatCurrency(record.maxPrice)}`}
-        </Text>
-      ),
-    },
-    {
       title: 'Nhà cung cấp',
       dataIndex: 'supplierName',
       key: 'supplierName',
-      width: 150,
+      width: 140,
+      ellipsis: { showTitle: false },
+      render: (name: string) => <Tooltip title={name}>{name}</Tooltip>,
     },
     {
       title: 'Danh mục',
       dataIndex: 'categoryName',
       key: 'categoryName',
-      width: 130,
+      width: 150,
       render: (cat: string) =>
-        cat ? <Tag color="purple">{cat}</Tag> : <Text type="secondary">N/A</Text>,
+        cat ? (
+          <Tag color="purple" style={{ whiteSpace: 'normal' }}>
+            {cat}
+          </Tag>
+        ) : (
+          <Text type="secondary">N/A</Text>
+        ),
     },
     {
-      title: 'Tạo tại',
-      dataIndex: 'createAt',
-      key: 'createAt',
-      width: 160,
-      render: (date: string) => new Date(date).toLocaleDateString('vi-VN'),
+      title: 'Giá',
+      key: 'priceRange',
+      width: 190,
+      render: (_, record) => (
+        <Space direction="vertical" size={0}>
+          <Text strong style={{ fontSize: 14 }}>
+            {record.minPrice === record.maxPrice
+              ? formatCurrency(record.minPrice)
+              : `${formatCurrency(record.minPrice)} - ${formatCurrency(record.maxPrice)}`}
+          </Text>
+          {record.maxDiscount > 0 && <Tag color="red">Giảm tới {record.maxDiscount}%</Tag>}
+        </Space>
+      ),
     },
     {
-      title: 'Cập nhật tại',
+      title: 'Tồn kho',
+      key: 'stock',
+      width: 150,
+      render: (_, record) => (
+        <Space direction="vertical" size={4}>
+          <Tag color={record.totalQuantity > 0 ? 'blue' : 'red'} style={{ fontSize: 14, padding: '2px 10px' }}>
+            {record.totalQuantity}
+          </Tag>
+          {record.lowStockCount > 0 && (
+            <Tag icon={<WarningOutlined />} color="warning">
+              Sắp hết: {record.lowStockCount}
+            </Tag>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: 'Biến thể',
+      key: 'variants',
+      width: 130,
+      render: (_, record) => (
+        <Tooltip title={`${record.onlineVariantCount} đang bán / ${record.variantCount} tổng biến thể`}>
+          <Tag color={record.onlineVariantCount === record.variantCount ? 'green' : 'orange'}>
+            {record.onlineVariantCount}/{record.variantCount} đang bán
+          </Tag>
+        </Tooltip>
+      ),
+    },
+    {
+      title: 'Cập nhật',
       dataIndex: 'updateAt',
       key: 'updateAt',
-      width: 160,
+      width: 110,
       render: (date: string) => new Date(date).toLocaleDateString('vi-VN'),
     },
     {
       title: 'Hành động',
       key: 'actions',
-      width: 240,
+      width: 200,
+      fixed: 'right',
       render: (_: any, record: IGetAllProductResponse) => (
         <Space size="small">
           <Button
@@ -286,7 +294,7 @@ const ProductList: React.FC = () => {
             icon={<EyeOutlined />}
             onClick={() => navigate(`/products/product-detail/${record.productId}`)}
           >
-            Xem / Biến thể
+            Xem
           </Button>
 
           <Button
@@ -305,6 +313,37 @@ const ProductList: React.FC = () => {
       ),
     },
   ];
+
+  const renderExpandedRow = (record: IGetAllProductResponse) => (
+    <div style={{ padding: '8px 16px' }}>
+      <Descriptions column={2} size="small" bordered>
+        <Descriptions.Item label="Mã sản phẩm (ID)">{record.productId}</Descriptions.Item>
+        <Descriptions.Item label="Ngày tạo">
+          {new Date(record.createAt).toLocaleString('vi-VN')}
+        </Descriptions.Item>
+        <Descriptions.Item label="Mô tả" span={2}>
+          {record.productDescription || <Text type="secondary">Không có mô tả</Text>}
+        </Descriptions.Item>
+      </Descriptions>
+      {record.productImage?.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <Image.PreviewGroup>
+            <Space wrap>
+              {record.productImage.map((img, idx) => (
+                <Image
+                  key={idx}
+                  src={img}
+                  width={72}
+                  height={72}
+                  style={{ objectFit: 'cover', borderRadius: 8 }}
+                />
+              ))}
+            </Space>
+          </Image.PreviewGroup>
+        </div>
+      )}
+    </div>
+  );
 
   const handleSearch = (value: string) => {
     setFilters((prev) => ({ ...prev, keyword: value, page: 0 }));
@@ -501,11 +540,12 @@ const ProductList: React.FC = () => {
                 columns={columns}
                 dataSource={products}
                 pagination={false}
-                scroll={{ x: 2200 }}
+                scroll={{ x: 1430 }}
                 rowKey="productId"
                 className="border-none"
                 locale={{ emptyText: 'Không có dữ liệu phù hợp' }}
                 size="large"
+                expandable={{ expandedRowRender: renderExpandedRow }}
               />
             </Spin>
           </div>

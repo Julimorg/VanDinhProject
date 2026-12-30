@@ -1,9 +1,12 @@
 package com.example.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.product.request.CreateProductReq;
 import com.example.common.dto.product.request.CreateProductVariantReq;
 import com.example.common.dto.product.request.ProductExcelRow;
+import com.example.common.dto.product.request.UpdateProductReq;
+import com.example.common.dto.product.request.UpdateProductVariantReq;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.category.CategoryInternalService;
@@ -13,6 +16,7 @@ import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.persistence.entity.Category;
 import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Product;
+import com.example.persistence.entity.ProductVariant;
 import com.example.persistence.entity.Supplier;
 import com.example.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -50,13 +54,14 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     private final ThreadLocal<List<Color>> colorCache = new ThreadLocal<>();
 
     //* Cache rieng cho saveAll() - khac voi 3 cache tren (chi dung de resolve ten->id trong
-    //* mapRow()), 2 cache nay tranh N+1 o chinh buoc GHI: truoc day moi dong goi
+    //* mapRow()), cache nay tranh N+1 o chinh buoc GHI: truoc day moi dong goi
     //* productService.createProduct()/createProductVariant(), ca 2 ham nay deu tu rieng query
     //* existsBySku()/findById() tu DB - tren file hang nghin dong thi thanh hang nghin round-trip
     //* toi DB, chinh la nguyen nhan import cham (thay duoc qua debug SQL log: 1 select truoc
     //* moi insert). Preload het 1 lan trong beforeImport(), cap nhat dan trong luc loop qua
-    //* saveAll() (khong query lai DB giua chung).
-    private final ThreadLocal<Set<String>> existingSkuCache = new ThreadLocal<>();
+    //* saveAll() (khong query lai DB giua chung). Rieng viec biet SKU nao da ton tai de
+    //* update-thay-vi-insert duoc lam ngay dau saveAll() bang 1 query duy nhat theo dung tap SKU
+    //* cua file dang import (xem saveAll()), khong preload o day vi co the rat lon so voi file.
     private final ThreadLocal<Map<String, Product>> productByNameCache = new ThreadLocal<>();
 
     @Override
@@ -68,17 +73,14 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         categoryCache.set(categories);
         colorCache.set(colors);
 
-        existingSkuCache.set(new HashSet<>(productVariantRepository.findAllSkus()));
-
         Map<String, Product> productsByName = new HashMap<>();
         for (Product product : productRepository.findAll()) {
             productsByName.putIfAbsent(product.getProductName(), product);
         }
         productByNameCache.set(productsByName);
 
-        log.info("Preloaded import lookup cache: {} suppliers, {} categories, {} colors, {} skus, {} products",
-                suppliers.size(), categories.size(), colors.size(),
-                existingSkuCache.get().size(), productsByName.size());
+        log.info("Preloaded import lookup cache: {} suppliers, {} categories, {} colors, {} products",
+                suppliers.size(), categories.size(), colors.size(), productsByName.size());
     }
 
     @Override
@@ -86,7 +88,6 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         supplierCache.remove();
         categoryCache.remove();
         colorCache.remove();
-        existingSkuCache.remove();
         productByNameCache.remove();
     }
 
@@ -131,11 +132,6 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 .filter(c -> colorId.equals(c.getColorId()))
                 .findFirst()
                 .orElseGet(() -> colorInternalService.getColorById(colorId));
-    }
-
-    private boolean skuExistsInDb(String sku) {
-        Set<String> cached = existingSkuCache.get();
-        return cached != null ? cached.contains(sku) : productVariantRepository.existsBySku(sku);
     }
 
     private Product findExistingProductByName(String productName) {
@@ -315,33 +311,57 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
     }
 
     @Override
-    public int saveAll(List<ProductExcelRow> validData) {
+    public ImportSaveResult saveAll(List<ProductExcelRow> validData) {
         Set<String> skusInFile = new HashSet<>();
+        for (ProductExcelRow row : validData) {
+            if (!skusInFile.add(row.getSku())) {
+                throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
+            }
+        }
+
+        //* Tim truoc CAC SKU cua file nay da ton tai san trong DB - 1 query duy nhat (JOIN FETCH
+        //* san product) thay vi tung dong tu goi findBySku()/lazy-load product rieng le (N+1).
+        //* Chi fetch dung tap SKU cua file dang import, khong preload toan bo bang nhu truoc day,
+        //* vi file co the nho hon rat nhieu so voi tong so SKU trong DB.
+        Map<String, ProductVariant> existingVariantBySku = productVariantRepository
+                .findAllWithProductBySkuIn(skusInFile).stream()
+                .collect(java.util.stream.Collectors.toMap(ProductVariant::getSku, v -> v));
+
         // Theo dung nghiep vu that: nhieu dong trong file co the cung 1 product line (vd
         // cung "NP WEATHERGUARD SIEU BONG" nhung khac Base/quy cach) - dong nao gap ten
         // san pham lan dau thi tao Product moi, dong sau cung ten thi gan them lam variant
         // cua product do (ca trong file lan product da co san tu truoc trong DB).
         Map<String, Product> productByName = new HashMap<>();
-        int savedCount = 0;
+        int insertedCount = 0;
+        int updatedCount = 0;
 
         for (ProductExcelRow row : validData) {
-            if (!skusInFile.add(row.getSku())) {
-                throw new AppException(ErrorCode.VARIANT_SKU_DUPLICATED, "Mã sản phẩm (SKU) bị trùng trong file: " + row.getSku());
+            ProductVariant existingVariant = existingVariantBySku.get(row.getSku());
+
+            //* SKU nay da ton tai san trong DB - PATCH-update thong tin cua item do (product +
+            //* variant) thay vi bo qua hoac bao loi "da ton tai", cho phep import lai CUNG 1 file
+            //* nhieu lan (vd lan truoc bi timeout/dut giua chung, hoac file co thong tin can sua)
+            //* ma khong can loc thu cong. Chi field nao o Excel co du lieu moi duoc ghi de - field
+            //* nao de trong thi giu nguyen gia tri hien co trong DB (giong PATCH, khac PUT) - xem
+            //* toUpdateProductReq()/toUpdateProductVariantReq() va NullValuePropertyMappingStrategy.IGNORE
+            //* o ProductMapper/ProductVariantMapper.
+            if (existingVariant != null) {
+                Product existingProduct = existingVariant.getProduct();
+                Color color = colorById(row.getColorId());
+                Supplier supplier = supplierById(row.getSupplierId());
+                Category category = categoryById(row.getCategoryId());
+
+                productService.updateProductBulk(existingProduct, toUpdateProductReq(row), supplier, category);
+                productService.updateProductVariantBulk(existingVariant, toUpdateProductVariantReq(row), color);
+
+                productByName.put(existingProduct.getProductName(), existingProduct);
+                updatedCount++;
+                continue;
             }
 
             Product product = productByName.get(row.getProductName());
             if (product == null) {
                 product = findExistingProductByName(row.getProductName());
-            }
-
-            //* Bo qua (khong insert, khong loi) neu SKU nay da ton tai san trong DB - cho phep
-            //* import lai CUNG 1 file nhieu lan (vd lan truoc bi timeout/dut giua chung) ma chi
-            //* insert tiep phan con thieu, thay vi phai loc thu cong phan da import thanh cong.
-            if (skuExistsInDb(row.getSku())) {
-                if (product != null) {
-                    productByName.put(row.getProductName(), product);
-                }
-                continue;
             }
 
             Color color = colorById(row.getColorId());
@@ -355,9 +375,35 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 productService.createProductVariantBulk(product, toCreateProductVariantReq(row), color);
                 productByName.put(row.getProductName(), product);
             }
-            savedCount++;
+            insertedCount++;
         }
-        return savedCount;
+        return ImportSaveResult.builder().insertedCount(insertedCount).updatedCount(updatedCount).build();
+    }
+
+    private UpdateProductReq toUpdateProductReq(ProductExcelRow row) {
+        return UpdateProductReq.builder()
+                .productName(row.getProductName())
+                .productDescription(StringUtils.hasText(row.getProductDescription()) ? row.getProductDescription() : null)
+                .supplierId(row.getSupplierId())
+                .categoryId(row.getCategoryId())
+                .build();
+    }
+
+    private UpdateProductVariantReq toUpdateProductVariantReq(ProductExcelRow row) {
+        return UpdateProductVariantReq.builder()
+                .price(row.getPrice())
+                .quantity(row.getQuantity())
+                .discount(row.getDiscount())
+                .variantLabel(StringUtils.hasText(row.getVariantLabel()) ? row.getVariantLabel() : null)
+                .packSpec(StringUtils.hasText(row.getPackSpec()) ? row.getPackSpec() : null)
+                .unit(StringUtils.hasText(row.getUnit()) ? row.getUnit() : null)
+                .colorId(StringUtils.hasText(row.getColorId()) ? row.getColorId() : null)
+                .surfaceType(StringUtils.hasText(row.getSurfaceType()) ? row.getSurfaceType() : null)
+                .toolType(StringUtils.hasText(row.getToolType()) ? row.getToolType() : null)
+                .toolSize(StringUtils.hasText(row.getToolSize()) ? row.getToolSize() : null)
+                .chemicalType(StringUtils.hasText(row.getChemicalType()) ? row.getChemicalType() : null)
+                .extraSpecs(StringUtils.hasText(row.getExtraSpecs()) ? row.getExtraSpecs() : null)
+                .build();
     }
 
     private CreateProductVariantReq toCreateProductVariantReq(ProductExcelRow row) {
@@ -365,7 +411,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 .sku(row.getSku())
                 .price(row.getPrice())
                 .quantity(row.getQuantity())
-                .discount(row.getDiscount())
+                .discount(row.getDiscount() != null ? row.getDiscount() : 0)
                 .variantLabel(row.getVariantLabel())
                 .packSpec(row.getPackSpec())
                 .unit(row.getUnit())
@@ -387,7 +433,7 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
                 .supplierId(row.getSupplierId())
                 .categoryId(row.getCategoryId())
                 .productDescription(row.getProductDescription())
-                .discount(row.getDiscount())
+                .discount(row.getDiscount() != null ? row.getDiscount() : 0)
                 .variantLabel(row.getVariantLabel())
                 .packSpec(row.getPackSpec())
                 .unit(row.getUnit())
@@ -500,12 +546,14 @@ public class ProductImportService implements ImportableExcel<ProductExcelRow> {
         }
     }
 
-    private double parseDouble(String value) {
-        if (!StringUtils.hasText(value)) return 0;
+    //* Tra ve null (khong phai 0) khi o blank, de phan biet duoc "khong ghi gi" (giu nguyen gia
+    //* tri hien co khi update) voi "ghi ro 0%" (xoa giam gia hien co) - xem ProductExcelRow.discount.
+    private Double parseDouble(String value) {
+        if (!StringUtils.hasText(value)) return null;
         try {
             return Double.parseDouble(value.trim());
         } catch (NumberFormatException e) {
-            return 0;
+            return null;
         }
     }
 
