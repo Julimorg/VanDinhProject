@@ -1,6 +1,7 @@
 package com.example.common.interfaces.importExcel;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.util.List;
@@ -14,10 +15,12 @@ public interface ImportableExcel<T> {
 
     List<String> validateRow(T data, int rowNumber);
 
-    //* Tra ve so dong THUC SU duoc luu (insert moi) - thuong bang validData.size(), nhung co the
-    //* nho hon neu implementation chon bo qua mot so dong (vd da ton tai san trong DB) thay vi
-    //* nem loi, de cho phep import lai cung 1 file nhieu lan ma khong bi chan boi du lieu da co.
-    int saveAll(List<T> validData);
+    //* Tra ve so dong THUC SU duoc ghi (insert moi + update) - insertedCount+updatedCount thuong
+    //* bang validData.size(), nhung co the nho hon neu implementation chon bo qua mot so dong
+    //* (vd du lieu khong doi gi) thay vi nem loi, de cho phep import lai cung 1 file nhieu lan ma
+    //* khong bi chan boi du lieu da co. Implementation nao khong co khai niem "update" (vd
+    //* Category/Supplier/Color) thi dung ImportSaveResult.allInserted(validData.size()).
+    ImportSaveResult saveAll(List<T> validData);
 
     default String getSheetName() {
         return "Sheet1";

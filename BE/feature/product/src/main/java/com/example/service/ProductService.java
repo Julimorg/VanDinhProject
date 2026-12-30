@@ -15,8 +15,11 @@ import com.example.common.service.FileUploadService;
 import com.example.config.ProductSpecification;
 import com.example.mapper.ProductMapper;
 import com.example.mapper.ProductVariantMapper;
+import com.example.persistence.entity.Category;
+import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Product;
 import com.example.persistence.entity.ProductVariant;
+import com.example.persistence.entity.Supplier;
 import com.example.repository.ProductRepository;
 import com.example.repository.ProductVariantRepository;
 import jakarta.transaction.Transactional;
@@ -334,6 +337,32 @@ public class ProductService implements ProductPublicService {
                 request.getChemicalType(), request.getExtraSpecs());
 
         return savedVariant;
+    }
+
+    /** Ban "fast path" cua updateProduct(), dung rieng cho import Excel hang loat khi 1 dong
+     * trung SKU da co san: nhan thang Product/Supplier/Category entity da duoc resolve san (vd
+     * tu cache cua ProductImportService) thay vi tu findById() lai tung dong tu DB. Ap dung PATCH
+     * semantics (chi ghi de field nao request co gia tri, giu nguyen field con lai) thong qua
+     * productMapper.updateProduct() - giong het nhu updateProduct() o tren. KHONG dung ham nay cho
+     * luong sua 1 san pham rieng le (API /products/{id}) - luong do phai di qua updateProduct(). */
+    @Transactional
+    public Product updateProductBulk(Product product, UpdateProductReq request, Supplier supplier, Category category) {
+        productMapper.updateProduct(product, request);
+        productHelpClassService.checkSupplierCategoryAndSetThemIntoProductForUpdate(product, supplier, category);
+        return productRepository.save(product);
+    }
+
+    /** Ban "fast path" cua updateProductVariant() - xem javadoc cua updateProductBulk() o tren. */
+    @Transactional
+    public ProductVariant updateProductVariantBulk(ProductVariant variant, UpdateProductVariantReq request, Color color) {
+        if (request.getQuantity() != null && request.getQuantity() < 0) {
+            throw new AppException(ErrorCode.PRODUCT_QUANTITY_CAN_NOT_BE_NEGATIVE);
+        }
+
+        productVariantMapper.updateVariantEntity(variant, request);
+        productSelfTypeService.updateDetailByType(variant.getProduct(), variant, request, color);
+
+        return productVariantRepository.save(variant);
     }
 
     @Transactional

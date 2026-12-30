@@ -17,8 +17,12 @@ import org.mapstruct.*;
 )
 public interface ProductVariantMapper {
 
+    // Nguong de coi 1 variant la "sap het hang" (con hang nhung thap) - dung chung cho ca
+    // ProductVariantRes.isLowStock va GetProductsRes.lowStockCount ben ProductMapper.
+    int LOW_STOCK_THRESHOLD = 10;
+
     @Mapping(target = "productId",  source = "product.productId")
-    @Mapping(target = "isLowStock", ignore = true)
+    @Mapping(target = "isLowStock", expression = "java(variant.getQuantity() > 0 && variant.getQuantity() <= LOW_STOCK_THRESHOLD)")
     @Mapping(target = "paintDetail",    source = "paintDetail")
     @Mapping(target = "toolDetail",     source = "toolDetail")
     @Mapping(target = "chemicalDetail", source = "chemicalDetail")

@@ -25,7 +25,11 @@ public class ProductExcelRow {
     private String supplierId;
     private String categoryId;
     private String productDescription;
-    private double discount;
+
+    // Nullable (khac voi quantity la primitive) de phan biet duoc "o blank" (null - giu nguyen
+    // discount hien co khi update 1 item da ton tai) voi "nguoi dung ghi ro 0%" (0.0 - xoa giam
+    // gia hien co). Xem ProductImportService.toUpdateProductVariantReq().
+    private Double discount;
     private String variantLabel;
     private String packSpec;
     private String unit;

@@ -1,6 +1,7 @@
 package com.example.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.category.request.CategoryExcelRow;
 import com.example.common.dto.category.request.CreateCategoryReq;
 import com.example.common.interfaces.importExcel.ImportableExcel;
@@ -74,7 +75,7 @@ public class CategoryImportService implements ImportableExcel<CategoryExcelRow> 
     }
 
     @Override
-    public int saveAll(List<CategoryExcelRow> validData) {
+    public ImportSaveResult saveAll(List<CategoryExcelRow> validData) {
         Set<String> namesInFile = new HashSet<>();
         for (CategoryExcelRow row : validData) {
             if (!namesInFile.add(row.getCategoryName().trim().toLowerCase())) {
@@ -86,7 +87,7 @@ public class CategoryImportService implements ImportableExcel<CategoryExcelRow> 
                     .type(row.getType())
                     .build());
         }
-        return validData.size();
+        return ImportSaveResult.allInserted(validData.size());
     }
 
     @Override

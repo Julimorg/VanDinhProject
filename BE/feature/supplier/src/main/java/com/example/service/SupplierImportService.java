@@ -1,6 +1,7 @@
 package com.example.service;
 
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
+import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.supplier.request.CreateSupplierReq;
 import com.example.common.dto.supplier.request.SupplierExcelRow;
 import com.example.common.interfaces.importExcel.ImportableExcel;
@@ -69,7 +70,7 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
     }
 
     @Override
-    public int saveAll(List<SupplierExcelRow> validData) {
+    public ImportSaveResult saveAll(List<SupplierExcelRow> validData) {
         Set<String> namesInFile = new HashSet<>();
         Set<String> phonesInFile = new HashSet<>();
         Set<String> emailsInFile = new HashSet<>();
@@ -93,7 +94,7 @@ public class SupplierImportService implements ImportableExcel<SupplierExcelRow> 
                     .supplierEmail(row.getSupplierEmail())
                     .build());
         }
-        return validData.size();
+        return ImportSaveResult.allInserted(validData.size());
     }
 
     @Override

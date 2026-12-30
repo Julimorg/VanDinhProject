@@ -153,13 +153,19 @@ public class ProductSelfTypeService {
     }
 
     public void updateDetailByType(Product product, ProductVariant variant, UpdateProductVariantReq request) {
+        Color color = request.getColorId() != null ? colorInternalService.getColorById(request.getColorId()) : null;
+        updateDetailByType(product, variant, request, color);
+    }
+
+    /** Ban entity-truc-tiep cua ham tren - dung khi caller (vd import Excel hang loat) da san co
+     * Color trong cache cua rieng no, tranh phai fetch lai tung dong tu DB. */
+    public void updateDetailByType(Product product, ProductVariant variant, UpdateProductVariantReq request, Color color) {
         switch (product.getProductType()) {
             case PAINT -> {
                 PaintDetail detail = paintDetailRepository.findById(variant.getVariantId())
                         .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
 
-                if (request.getColorId() != null) {
-                    Color color = colorInternalService.getColorById(request.getColorId());
+                if (color != null) {
                     requireColorFitsSupplier(color, product);
                     detail.setColor(color);
                 }
