@@ -16,6 +16,8 @@ import com.example.user.config.UserSpecification;
 import com.example.user.domain.mapper.UserMapper;
 import com.example.user.repository.RoleRepository;
 import com.example.user.repository.UserRepository;
+import com.example.user.repository.projection.UserOrderStatsProjection;
+import com.example.user.repository.projection.UserWishlistStatsProjection;
 import com.example.security.Util.UtilSecurityClass;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +28,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -69,7 +74,27 @@ public class UserService {
                 .from(UserSpecification
                         .UserFilter
                         .forAdmin(keyword, status, role));
-        return userRepository.findAll(spec, pageable).map(userMapper::toGetUser);
+        Page<User> page = userRepository.findAll(spec, pageable);
+
+        List<String> userIds = page.getContent().stream().map(User::getId).toList();
+        Map<String, UserOrderStatsProjection> orderStatsByUserId = userIds.isEmpty()
+                ? Map.of()
+                : userRepository.findOrderStatsByUserIds(userIds).stream()
+                        .collect(Collectors.toMap(UserOrderStatsProjection::getUserId, p -> p));
+        Map<String, Integer> wishlistCountByUserId = userIds.isEmpty()
+                ? Map.of()
+                : userRepository.findWishlistCountsByUserIds(userIds).stream()
+                        .collect(Collectors.toMap(UserWishlistStatsProjection::getUserId,
+                                UserWishlistStatsProjection::getWishlistCount));
+
+        return page.map(user -> {
+            GetUserRes res = userMapper.toGetUser(user);
+            UserOrderStatsProjection stats = orderStatsByUserId.get(user.getId());
+            res.setOrderCount(stats != null ? stats.getOrderCount() : 0);
+            res.setTotalSpent(stats != null ? stats.getTotalSpent() : BigDecimal.ZERO);
+            res.setWishlistCount(wishlistCountByUserId.getOrDefault(user.getId(), 0));
+            return res;
+        });
     }
 
 

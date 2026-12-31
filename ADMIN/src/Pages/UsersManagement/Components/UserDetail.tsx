@@ -58,9 +58,10 @@ const UserDetailView: React.FC = () => {
   }
 
   const user: IGetUserDetailResponse = userResponse.data;
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.userName;
 
   const descriptionItems: DescriptionsProps['items'] = [
-    { key: '1', label: 'Họ tên', children: `${user.firstName} ${user.lastName}`, span: 2 },
+    { key: '1', label: 'Họ tên', children: fullName, span: 2 },
     { key: '2', label: 'Tên đăng nhập', children: user.userName, span: 2 },
     { key: '3', label: 'Email', children: user.email, span: 2 },
     { key: '4', label: 'Số điện thoại', children: user.phone || '—', span: 2 },
@@ -119,7 +120,7 @@ const UserDetailView: React.FC = () => {
         </Col>
         <Col xs={24} sm={14} md={16}>
           <Title level={2} className="m-0 text-center sm:text-left">
-            {user.firstName} {user.lastName}
+            {fullName}
           </Title>
           <Text type="secondary" className="block text-center sm:text-left">
             ID: {user.id} • {user.roles.map(r => r.name).join(', ')}

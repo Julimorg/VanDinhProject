@@ -14,6 +14,11 @@ public interface UserMapper {
 
     //* =========================== GET MAPPER ===========================
 
+    // orderCount/totalSpent/wishlistCount duoc tinh rieng theo batch o UserService
+    // (query gom theo userId, tranh N+1) - khong tinh duoc tu 1 User don le trong mapper.
+    @Mapping(target = "orderCount", ignore = true)
+    @Mapping(target = "totalSpent", ignore = true)
+    @Mapping(target = "wishlistCount", ignore = true)
     GetUserRes toGetUser(User user);
 
     GetUserProfileDetailByAdminRes toGetUserProfileDetailByAdminRes(User user);
