@@ -1,5 +1,19 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Table, Button, Select, Space, Avatar, Tag, Spin, Input, Row, Col } from 'antd';
+import {
+  Table,
+  Button,
+  Select,
+  Space,
+  Avatar,
+  Tag,
+  Spin,
+  Input,
+  Row,
+  Col,
+  Typography,
+  Tooltip,
+  Descriptions,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   FilterOutlined,
@@ -9,15 +23,21 @@ import {
   DeleteOutlined,
   SearchOutlined,
   BookOutlined,
+  UserOutlined,
+  ShoppingOutlined,
+  HeartOutlined,
 } from '@ant-design/icons';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useUsers } from './Hook/useGetUsers';
 import { useDeleteUser } from './Hook/useDeleteUser';
 import { useDebounce } from '@/Hook/useDebounce';
 import { IUsersResponse, UserRoles } from '@/Interface/Users/IGetUsers';
+import { formatCurrency } from '@/Utils/ulti';
 import UserUpdateModal from './Components/UserUpdateModal';
 import UserCreateModal from './Components/CreateUserModal';
 import DeleteUserModal from './Components/DeleteUserModal';
+
+const { Text } = Typography;
 
 const UserManagementView: React.FC = () => {
   const navigate = useNavigate();
@@ -112,37 +132,52 @@ const UserManagementView: React.FC = () => {
     setUserToDelete(null);
   };
 
+  // Thiet ke lai giong table product: got avatar+ten+username vao 1 cot fix trai, gop
+  // email/phone vao 1 cot "Lien he", them cot "Hoat dong" (so don hang/tong chi tieu/wishlist)
+  // de admin nhin thoang la biet user nao dang mua hang - thay vi phai mo tung trang chi tiet.
+  // Dia chi/ngay sinh/ID day du van xem duoc qua dong mo rong (expandable row).
   const columns: ColumnsType<IUsersResponse> = [
     {
-      title: 'Avatar',
-      dataIndex: 'userImg',
-      key: 'userImg',
-      render: (userImg: string) => (
-        <Avatar src={userImg} size={40}>
-          {!userImg && 'N/A'}
-        </Avatar>
+      title: 'Người dùng',
+      key: 'user',
+      fixed: 'left',
+      width: 220,
+      render: (_, record) => (
+        <Space>
+          <Avatar src={record.userImg} size={40} icon={<UserOutlined />} />
+          <Space direction="vertical" size={0}>
+            <Text strong>
+              {[record.firstName, record.lastName].filter(Boolean).join(' ') || record.userName}
+            </Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              @{record.userName}
+            </Text>
+          </Space>
+        </Space>
       ),
-      width: 80,
     },
     {
-      title: 'Tên người dùng',
-      dataIndex: 'userName',
-      key: 'userName',
-      sorter: (a, b) => a.userName.localeCompare(b.userName),
-    },
-    {
-      title: 'Email',
-      dataIndex: 'email',
-      key: 'email',
-      sorter: (a, b) => a.email.localeCompare(b.email),
-      responsive: ['md'] as ('xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl')[],
+      title: 'Liên hệ',
+      key: 'contact',
+      width: 220,
+      render: (_, record) => (
+        <Space direction="vertical" size={0}>
+          <Tooltip title={record.email}>
+            <Text ellipsis style={{ maxWidth: 200 }}>
+              {record.email}
+            </Text>
+          </Tooltip>
+          <Text type="secondary">{record.phone || '—'}</Text>
+        </Space>
+      ),
     },
     {
       title: 'Vai trò',
       dataIndex: 'roles',
       key: 'roles',
+      width: 150,
       render: (roles: UserRoles[]) => (
-        <Space>
+        <Space wrap>
           {roles.map((role) => (
             <Tag
               key={role.name}
@@ -158,58 +193,107 @@ const UserManagementView: React.FC = () => {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
+      width: 120,
       render: (status: string) => <Tag color={status === 'ACTIVE' ? 'green' : 'red'}>{status}</Tag>,
     },
     {
-      title: 'Ngày tạo',
-      dataIndex: 'createAt',
-      key: 'createAt',
-      render: (createAt: string) => new Date(createAt).toLocaleDateString('vi-VN'),
-      sorter: (a, b) => new Date(a.createAt).getTime() - new Date(b.createAt).getTime(),
+      title: 'Hoạt động',
+      key: 'activity',
+      width: 190,
+      render: (_, record) => (
+        <Space direction="vertical" size={0}>
+          <Tooltip title="Số đơn hàng / tổng chi tiêu (đơn đã duyệt)">
+            <Text>
+              <ShoppingOutlined /> {record.orderCount} đơn
+              {record.totalSpent > 0 && ` · ${formatCurrency(record.totalSpent)}`}
+            </Text>
+          </Tooltip>
+          {record.wishlistCount > 0 && (
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              <HeartOutlined /> {record.wishlistCount} yêu thích
+            </Text>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: 'Cập nhật',
+      dataIndex: 'updateAt',
+      key: 'updateAt',
+      width: 110,
+      render: (updateAt: string) => new Date(updateAt).toLocaleDateString('vi-VN'),
+      sorter: (a, b) => new Date(a.updateAt).getTime() - new Date(b.updateAt).getTime(),
       responsive: ['lg'] as ('xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl')[],
     },
     {
       title: 'Hành động',
       key: 'action',
+      fixed: 'right',
+      width: 160,
       render: (_, record) => (
-        <Space size="middle">
-          <Button
-            type="link"
-            icon={<EyeOutlined />}
-            onClick={() => handleViewUser(record)}
-            title="Xem chi tiết"
-          >
-            Xem
-          </Button>
-          <Button
-            type="link"
-            icon={<EditOutlined />}
-            onClick={() => handleUpdateUser(record)}
-            title="Chỉnh sửa"
-          >
-            Chỉnh sửa
-          </Button>
-          <Button
-            type="link"
-            icon={<BookOutlined />}
-            onClick={() => navigate(`/diary/${record.id}`)} 
-            title="Xem nhật ký"
-          >
-            Xem Nhật Ký
-          </Button>
-          <Button
-            type="link"
-            icon={<DeleteOutlined />}
-            danger
-            onClick={() => handleOpenDeleteModal(record)}
-            title="Xóa"
-          >
-            Xóa
-          </Button>
+        <Space size="small" direction="vertical">
+          <Space size="small">
+            <Button
+              type="link"
+              size="small"
+              icon={<EyeOutlined />}
+              onClick={() => handleViewUser(record)}
+              title="Xem chi tiết"
+            >
+              Xem
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => handleUpdateUser(record)}
+              title="Chỉnh sửa"
+            >
+              Sửa
+            </Button>
+          </Space>
+          <Space size="small">
+            <Button
+              type="link"
+              size="small"
+              icon={<BookOutlined />}
+              onClick={() => navigate(`/diary/${record.id}`)}
+              title="Xem nhật ký"
+            >
+              Nhật ký
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              icon={<DeleteOutlined />}
+              danger
+              onClick={() => handleOpenDeleteModal(record)}
+              title="Xóa"
+            >
+              Xóa
+            </Button>
+          </Space>
         </Space>
       ),
     },
   ];
+
+  const renderExpandedRow = (record: IUsersResponse) => (
+    <div style={{ padding: '8px 16px' }}>
+      <Descriptions column={2} size="small" bordered>
+        <Descriptions.Item label="Mã người dùng (ID)">{record.id}</Descriptions.Item>
+        <Descriptions.Item label="Ngày tạo">
+          {new Date(record.createAt).toLocaleString('vi-VN')}
+        </Descriptions.Item>
+        <Descriptions.Item label="Địa chỉ" span={2}>
+          {record.userAddress || <Text type="secondary">Chưa cập nhật</Text>}
+        </Descriptions.Item>
+        <Descriptions.Item label="Ngày sinh">
+          {record.userDob ? new Date(record.userDob).toLocaleDateString('vi-VN') : '—'}
+        </Descriptions.Item>
+      </Descriptions>
+    </div>
+  );
 
   const isDetailView = location.pathname.startsWith('/users/user-detail');
 
@@ -308,7 +392,8 @@ const UserManagementView: React.FC = () => {
                 },
               }}
               className="shadow rounded-lg"
-              scroll={{ x: 'max-content' }}
+              scroll={{ x: 1170 }}
+              expandable={{ expandedRowRender: renderExpandedRow }}
             />
           </Spin>
 
