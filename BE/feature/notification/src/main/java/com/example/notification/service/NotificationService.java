@@ -209,16 +209,7 @@ public class NotificationService implements NotificationInternalService {
             throw new AppException(ErrorCode.NOTIFICATION_CONTENT_REQUIRED);
         }
 
-        Notifications noti = notificationHelper.saveNotification(
-                req.getTitle(),
-                req.getMessage(),
-                req.getType(),
-                req.getCreateBy()
-        );
-
-        List<String> targetIds = (req.getUserId() != null && !req.getUserId().isEmpty())
-                ? req.getUserId()
-                : userInternalService
+        List<String> adminIds = userInternalService
                 .findAllByRoles_NameIn(List.of(
                         UserRole.ADMIN.toString(),
                         UserRole.STAFF.toString()
@@ -226,6 +217,23 @@ public class NotificationService implements NotificationInternalService {
                 .stream()
                 .map(User::getId)
                 .toList();
+
+        // Người gửi là USER: chỉ được gửi tới ADMIN/STAFF
+        List<String> targetIds = (req.getUserId() == null || req.getUserId().isEmpty())
+                ? adminIds
+                : req.getUserId().stream().distinct().toList();
+
+        if (!adminIds.containsAll(targetIds)) {
+            throw new AppException(ErrorCode.RESOURCE_ACCESS_DENIED);
+        }
+
+        // createBy lấy từ token, không tin giá trị client gửi lên
+        Notifications noti = notificationHelper.saveNotification(
+                req.getTitle(),
+                req.getMessage(),
+                req.getType(),
+                utilSecurityClass.getCurrentUserId()
+        );
 
         List<UserNotifications> saved = targetIds.stream()
                 .map(adminId -> buildAndSend(noti, adminId, UserNotifactionStatus.PENDING))

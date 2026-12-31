@@ -1,5 +1,6 @@
 package com.example.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.product.request.CreateProductReq;
@@ -32,6 +33,7 @@ import java.util.*;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
 public class ProductImportService implements ImportableExcel<ProductExcelRow> {
 
     private static final List<String> COMMON_UNITS = List.of(

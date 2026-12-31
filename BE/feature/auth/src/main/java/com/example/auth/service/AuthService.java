@@ -158,6 +158,10 @@ public class AuthService {
             User user = userRepository.findById(userrId)
                     .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
+            if (user.getStatus() == Status.INACTIVE) {
+                throw new AppException(ErrorCode.BANNED);
+            }
+
             var token = jwtService.generateAccessToken(user);
 
             return RefreshRes.builder()

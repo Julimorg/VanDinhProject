@@ -146,6 +146,7 @@ public class ColorService implements ColorPublicService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public ImportColorRes importColorFromJson(MultipartFile files) {
 
         List<ColorImportItemReq> items;
@@ -215,6 +216,7 @@ public class ColorService implements ColorPublicService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public UpdateAlbumRes updateAlbum(String albumId, UpdateAlbumReq request) {
 
         Album album = albumRepository.findById(albumId)
@@ -237,6 +239,7 @@ public class ColorService implements ColorPublicService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public void deleteAlbum(String albumId) {
         if (!albumRepository.existsById(albumId)){
             throw new AppException(ErrorCode.ALBUM_NOT_FOUND);
@@ -247,6 +250,7 @@ public class ColorService implements ColorPublicService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public byte[] exportColorsToExcel() {
         List<Color> colors = colorRepository.findAllWithSupplier().stream()
                 .sorted(Comparator.comparing(Color::getColorName, Comparator.nullsLast(String::compareTo)))

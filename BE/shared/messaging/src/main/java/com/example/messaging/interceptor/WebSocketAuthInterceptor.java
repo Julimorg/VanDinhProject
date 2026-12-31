@@ -1,5 +1,6 @@
 package com.example.messaging.interceptor;
 
+import com.example.persistence.enumTable.TokenType;
 import com.example.common.interfaces.user.UserPresenceInternalService;
 import com.example.security.contract.JwtServiceInterface;
 import com.nimbusds.jose.JOSEException;
@@ -81,6 +82,12 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         // 3. Extract userId
 
         SignedJWT signedJWT = tokenValidator.verifyAndParse(token);
+
+        Object tokenType = signedJWT.getJWTClaimsSet().getClaim("token_type");
+        if (!TokenType.ACCESS_TOKEN.name().equals(tokenType)) {
+            log.warn("WebSocket CONNECT rejected – not an access token");
+            throw new MessagingException("Access token required");
+        }
 
         String userId = tokenValidator.extractUserId(signedJWT);
 

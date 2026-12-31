@@ -1,5 +1,6 @@
 package com.example.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.supplier.request.CreateSupplierReq;
@@ -20,6 +21,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
 public class SupplierImportService implements ImportableExcel<SupplierExcelRow> {
 
     private final SupplierService supplierService;

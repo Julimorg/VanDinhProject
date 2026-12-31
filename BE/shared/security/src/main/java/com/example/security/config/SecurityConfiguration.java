@@ -1,5 +1,6 @@
 package com.example.security.config;
 
+import com.example.security.filter.AccessTokenTypeFilter;
 import com.example.security.filter.CookieBearerTokenFilter;
 import com.example.security.jwt.CustomJwtDecoder;
 import lombok.RequiredArgsConstructor;
@@ -118,6 +119,7 @@ public class SecurityConfiguration {
         httpSecurity.addFilterBefore(cookieBearerTokenFilter, BearerTokenAuthenticationFilter.class);
 
 //         httpSecurity.addFilterAfter(jwtAuthFilter, BearerTokenAuthenticationFilter.class);
+        httpSecurity.addFilterAfter(new AccessTokenTypeFilter(), BearerTokenAuthenticationFilter.class);
 
         httpSecurity.csrf(AbstractHttpConfigurer::disable);
 

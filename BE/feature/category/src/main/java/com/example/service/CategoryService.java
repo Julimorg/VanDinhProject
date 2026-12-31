@@ -143,6 +143,7 @@ public class CategoryService implements CategoryPublicService {
         return categoryMapper.toUpdateCategoryRes(category);
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public byte[] exportCategoriesToExcel() {
         List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "categoryName"));
 

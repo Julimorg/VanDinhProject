@@ -144,6 +144,7 @@ public class SupplierService implements SupplierPublicService {
 
     }
 
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public byte[] exportSuppliersToExcel() {
         List<Supplier> suppliers = supplierRepository.findAll(Sort.by(Sort.Direction.ASC, "supplierName"));
 

@@ -439,6 +439,7 @@ public class ProductService implements ProductPublicService {
     //* 1 dong = 1 ProductVariant, cung cot voi template import (xem ProductImportService) de
     //* file xuat ra co the sua roi import lai duoc ngay neu can.
     @Transactional
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public byte[] exportProductsToExcel() {
         List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "productName"));
 

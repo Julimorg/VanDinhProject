@@ -1,5 +1,6 @@
 package com.example.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.color.request.ColorImportItemReq;
@@ -25,6 +26,7 @@ import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
 public class ColorImportHandler implements ImportableExcel<ColorImportItemReq> {
 
     private final ColorRepository colorRepository;

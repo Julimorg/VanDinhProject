@@ -114,9 +114,13 @@ public class OrderService {
     @PreAuthorize("hasRole('ROLE_USER')")
     public CreateOrderFromCartRes createOrderFromCart(String userId, String cartId) {
 
+        utilSecurityClass.requireOwner(userId);
+
         User user = userInternalService.getUserById(userId);
 
         Cart cart = cartInternalService.getCart(cartId);
+
+        utilSecurityClass.requireOwner(cart.getUser().getId());
 
         if (cart.getCartItems().isEmpty()) {
             throw new AppException(ErrorCode.CART_EMPTY);

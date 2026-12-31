@@ -1,5 +1,6 @@
 package com.example.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.common.dto.ImportExcelFile.Request.ImportColumnReq;
 import com.example.common.dto.ImportExcelFile.Response.ImportSaveResult;
 import com.example.common.dto.category.request.CategoryExcelRow;
@@ -22,6 +23,7 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
 public class CategoryImportService implements ImportableExcel<CategoryExcelRow> {
 
     private final CategoryService categoryService;
