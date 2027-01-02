@@ -51,6 +51,14 @@ public class UserDeviceService implements UserPresenceInternalService {
     public void markOffline(String userId, String sessionId) {
 
         userDeviceRepository.findByUserId(userId).ifPresent(device -> {
+            // Truoc day khong so sessionId: dong 1 tab se xoa socketId du no co phai socketId
+            // dang luu hay khong. Neu user mo nhieu tab, tab moi hon da ghi de socketId trong
+            // markOnline() - dong tab cu (sessionId khong con khop) khong duoc phep xoa mat
+            // socketId cua tab moi dang con active, neu khong se bi bao offline sai.
+            if (!java.util.Objects.equals(sessionId, device.getSocketId())) {
+                return;
+            }
+
             device.setSocketId(null);
             device.setLastSeen(LocalDateTime.now());
             userDeviceRepository.save(device);

@@ -8,6 +8,4 @@ import java.util.Optional;
 
 public interface ForgotPasswordRepository extends JpaRepository<ForgotPassword, String> {
     Optional<ForgotPassword> findByUser(User user);
-
-    Optional<ForgotPassword> findByOtpAndUser(int otp, User user);
 }

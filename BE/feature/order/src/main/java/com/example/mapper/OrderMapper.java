@@ -3,9 +3,11 @@ import com.example.common.dto.order.request.CreateOrderRequest;
 import com.example.common.dto.order.request.UpdateOrderByAdminRequest;
 import com.example.common.dto.order.response.*;
 import com.example.persistence.entity.Order;
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(componentModel = "spring", uses = {OrderItemMapper.class})
 public interface OrderMapper {
@@ -104,6 +106,9 @@ public interface OrderMapper {
     @Mapping(target = "orderStatus", ignore = true)
     @Mapping(target = "total_quantity", ignore = true)
     @Mapping(target = "createAt", ignore = true)
+    // IGNORE: shipAddress/paymentMethod khong gui (null) se giu nguyen gia tri cu thay vi bi
+    // ghi de thanh null khi admin chi sua 1 trong 2 field.
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "updateAt", ignore = true)
     @Mapping(target = "completeAt", ignore = true)
     @Mapping(target = "payment.paymentMethod", source = "paymentMethod")

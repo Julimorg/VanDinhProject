@@ -26,6 +26,8 @@ public interface ColorRepository extends JpaRepository<Color,String>, JpaSpecifi
 
     Boolean existsByColorCode(String colorCode);
 
+    boolean existsByAlbumAlbumId(String albumId);
+
     @Query("SELECT c.colorCode FROM Color c")
     List<String> findAllColorCodes();
 }

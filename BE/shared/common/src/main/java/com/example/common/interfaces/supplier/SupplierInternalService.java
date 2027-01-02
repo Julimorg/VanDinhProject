@@ -10,6 +10,8 @@ public interface SupplierInternalService {
 
     Supplier getSupplierById(String supplierID);
 
+    Optional<Supplier> findBySupplierName(String supplierName);
+
     List<SupplierIndexData> fetchSuppliersForIndex();
 
     List<Supplier> getAllSuppliers();

@@ -17,7 +17,7 @@ type UseChangePasswordOptions = Omit<
 export const useChangePassword = (options?: UseChangePasswordOptions) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ email, password, newPassword }: IChangePassword) =>auth_api_handler.changePassword(email, { password, newPassword }),
+    mutationFn: ({ email, password, newPassword, resetToken }: IChangePassword) =>auth_api_handler.changePassword(email, { password, newPassword, resetToken }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['Change Password'] }); 
     },

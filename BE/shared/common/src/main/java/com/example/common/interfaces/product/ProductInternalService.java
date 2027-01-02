@@ -24,8 +24,12 @@ public interface ProductInternalService {
 
     boolean existsBySupplierId(String supplierId);
 
+    boolean existsByColorId(String colorId);
+
     ProductVariant getVariantById(String variantId);
 
     void saveVariantData(ProductVariant variant);
+
+    java.util.Optional<ProductVariant> findVariantBySku(String sku);
 
 }

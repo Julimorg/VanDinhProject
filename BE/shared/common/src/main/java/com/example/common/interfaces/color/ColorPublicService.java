@@ -20,6 +20,12 @@ public interface ColorPublicService {
                                String supplierId,
                                Pageable pageable);
 
+    // Cho API public: loc theo TEN nha cung cap (khac getColorBySupplier loc theo ID), va
+    // supplierName de trong nghia la khong loc (khong throw loi).
+    Page<GetColorRes> getColorBySupplierName(String keyword,
+                               String supplierName,
+                               Pageable pageable);
+
     GetColorDetailRes getColorDetail(String colorId);
 
     CreateColorRes createColor(CreateColorReq request);

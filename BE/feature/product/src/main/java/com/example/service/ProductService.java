@@ -8,8 +8,10 @@ import com.example.common.dto.product.request.UpdateProductVariantReq;
 import com.example.common.dto.product.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
+import com.example.common.interfaces.cart.CartInternalService;
 import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.product.ProductPublicService;
+import com.example.common.interfaces.wishlist.WishlistInternalService;
 import com.example.common.service.ExcelExportService;
 import com.example.common.service.FileUploadService;
 import com.example.config.ProductSpecification;
@@ -64,6 +66,19 @@ public class ProductService implements ProductPublicService {
     private final ProductSelfTypeService productSelfTypeService;
 
     private final ProductHelpClassService productHelpClassService;
+
+    private final CartInternalService cartInternalService;
+
+    private final WishlistInternalService wishlistInternalService;
+
+    // Dung truoc khi xoa 1 variant - CartItem/WishList co FK that su toi ProductVariant, xoa
+    // thang se 500 (DataIntegrityViolationException) neu con ai dang giu variant nay trong
+    // gio/wishlist. Chan som bang check nay, giong pattern existsByCategoryId/existsBySupplierId
+    // da co san o Category/Supplier.
+    private boolean variantHasDependents(String variantId) {
+        return cartInternalService.existsByVariantId(variantId)
+                || wishlistInternalService.existsByVariantId(variantId);
+    }
 
     @Override
     public List<ProductNewArrivalRes> getProductNewArrival() {
@@ -394,6 +409,9 @@ public class ProductService implements ProductPublicService {
         if (!productVariantRepository.existsById(variantId)) {
             throw new AppException(ErrorCode.VARIANT_NOT_FOUND);
         }
+        if (variantHasDependents(variantId)) {
+            throw new AppException(ErrorCode.VARIANT_HAS_DEPENDENTS);
+        }
         productVariantRepository.deleteById(variantId);
     }
 
@@ -429,6 +447,18 @@ public class ProductService implements ProductPublicService {
     @Transactional
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
     public void deleteProduct(String id){
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+
+        // Xoa product se cascade xoa het variant cua no (Product.variants la CascadeType.ALL +
+        // orphanRemoval) - neu bat ky variant nao dang trong gio/wishlist cua ai do thi DB se
+        // bao FK violation (500). Chan som bang cach check tung variant truoc.
+        boolean anyVariantHasDependents = product.getVariants().stream()
+                .anyMatch(v -> variantHasDependents(v.getVariantId()));
+        if (anyVariantHasDependents) {
+            throw new AppException(ErrorCode.VARIANT_HAS_DEPENDENTS);
+        }
+
         productRepository.deleteById(id);
         publisher.publishEvent(new SearchDeleteEvent("P_" + id));
         // TODO

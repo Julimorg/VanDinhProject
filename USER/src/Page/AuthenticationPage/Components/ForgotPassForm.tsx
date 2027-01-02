@@ -16,6 +16,7 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
   const [form] = Form.useForm();
   const [step, setStep] = useState<'email' | 'otp' | 'password'>('email');
   const [userEmail, setUserEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const otpRefs = [
     useRef<InputRef>(null),
@@ -37,7 +38,8 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
   });
 
   const { mutate: verifyOpt, isPending: isVerifyingOpt } = useVerifyOpt({
-    onSuccess: () => {
+    onSuccess: (res) => {
+      setResetToken(res.data?.resetToken ?? '');
       setStep('password');
       message.success('Xác thực OTP thành công!');
     },
@@ -121,7 +123,8 @@ const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({ onBackToLogin }
     const resetData = {
       email: userEmail,
       password: values.newPassword,
-      newPassword: values.newPassword
+      newPassword: values.newPassword,
+      resetToken,
     };
     changePassword(resetData);
   };

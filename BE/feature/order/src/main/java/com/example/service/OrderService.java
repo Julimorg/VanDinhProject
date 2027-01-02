@@ -180,6 +180,10 @@ public class OrderService {
 
         orderRepository.save(order);
 
+        // Xoa gio sau khi da tao don - neu khong, bam "dat hang" nhieu lan tren cung 1 gio se
+        // tao ra nhieu don trung nhau (gio van con nguyen cho lan goi tiep theo).
+        clearCart(cart);
+
         return orderMapper.toCreateOrderFromCartRes(order);
     }
 
@@ -201,6 +205,12 @@ public class OrderService {
             throw new AppException(ErrorCode.ORDER_NOT_BELONG_TO_USER);
         }
 
+        // Chan confirm lai 1 don da duoc admin duyet/huy hoac da duoc chinh user nay confirm
+        // roi - neu khong, goi lai confirm-order nhieu lan van tra 200 va gui lai mail.
+        if (userOrder.getOrderStatus() != OrderStatus.Pending) {
+            throw new AppException(ErrorCode.ORDER_ALREADY_PROCESSED);
+        }
+
         Payment payment = userOrder.getPayment();
         String paymentUrl = null;
 
@@ -211,21 +221,17 @@ public class OrderService {
             userOrder.setUpdateAt(LocalDateTime.now());
             orderRepository.save(userOrder);
 
-            payment.setPaymentStatus(PaymentMethodStatus.Paid);
-
+            // COD: chi xac nhan don, CHUA nhan duoc tien - de Pending, staff/admin danh dau
+            // Paid sau khi thuc su thu tien luc giao hang. Khong danh Paid ngay o day.
             paymentInternalService
                     .updatePaymentStatus(
                             orderId,
-                            PaymentMethodStatus.Paid
+                            PaymentMethodStatus.Pending
                     );
-
-            clearCart(user.getCart());
 
             notificationInterface.notifyAdminsOrderConfirmed(userId);
 
-        }
-
-        if (request.getPaymentMethod() == PaymentMethod.BANK_TRANSFER) {
+        } else if (request.getPaymentMethod() == PaymentMethod.BANK_TRANSFER) {
 
             userOrder.setShipAddress(request.getShipAddress());
             userOrder.setUpdateBy(user.getUserName());
@@ -241,9 +247,11 @@ public class OrderService {
                             PaymentMethodStatus.Pending
                     );
 
-            clearCart(user.getCart());
-
             notificationInterface.notifyAdminsOrderConfirmed(userId);
+        } else {
+            // VN_PAY/PAY_PAL chua duoc ho tro (xem comment o duoi) - tra loi khong thay vi
+            // roi qua cac if o tren ma khong lam gi nhung van tra 200 va gui mail.
+            throw new AppException(ErrorCode.UNSUPPORTED_PAYMENT_METHOD);
         }
 
         // Cong thanh toan online (VNPay) dang KHONG duoc su dung cho USER - chi comment lai,
@@ -304,19 +312,19 @@ public class OrderService {
 
         User customer = order.getUser();
 
-        UpdateOrderByUserRes orderResponse = orderMapper.toGetOrderResponse(order);
-
+        // KHONG map DTO o day: phai map SAU khi doi orderStatus ben trong handleApproveOrder/
+        // handleCancelOrder, neu khong mail se mang trang thai cu (Pending) do DTO la snapshot
+        // tai thoi diem map, khong phai live-view cua entity.
         return switch (request.getOrderStatus()) {
-            case Approved -> handleApproveOrder(order, admin, customer, orderResponse);
-            case Canceled -> handleCancelOrder(order, admin, customer, orderResponse);
+            case Approved -> handleApproveOrder(order, admin, customer);
+            case Canceled -> handleCancelOrder(order, admin, customer);
             default -> throw new AppException(ErrorCode.UNSUPPORTED_ORDER_STATUS);
         };
     }
 
     private String handleApproveOrder(Order order,
                                       User admin,
-                                      User customer,
-                                      UpdateOrderByUserRes orderResponse)
+                                      User customer)
             throws MessagingException {
         order.setOrderStatus(OrderStatus.Approved);
         order.setApprovedBy(admin.getUserName());
@@ -343,7 +351,9 @@ public class OrderService {
             productInternalService.saveVariantData(variant);
         }
 
-        clearCart(customer.getCart());
+        // KHONG clear gio hang hien tai cua khach o day - gio da duoc clear luc tao don
+        // (createOrderFromCart); gio hien tai co the dang chua item cho lan mua khac, khong
+        // lien quan gi den don dang duoc duyet nay.
 
         notificationInterface.createAndSendNotification(
                 "Order Approved!",
@@ -354,6 +364,8 @@ public class OrderService {
                 UserNotifactionStatus.DELIVERED
         );
 
+        // Map DTO SAU khi orderStatus da doi thanh Approved, de mail gui dung trang thai moi.
+        UpdateOrderByUserRes orderResponse = orderMapper.toGetOrderResponse(order);
         mailService.sendOrderApprovedEmail(orderResponse);
 
         return SuccessCode.APPROVE_ORDER.getMessage();
@@ -361,8 +373,7 @@ public class OrderService {
 
     private String handleCancelOrder(Order order,
                                      User admin,
-                                     User customer,
-                                     UpdateOrderByUserRes orderResponse)
+                                     User customer)
             throws MessagingException {
         order.setOrderStatus(OrderStatus.Canceled);
         order.setCanceledBy(admin.getUserName());
@@ -371,7 +382,15 @@ public class OrderService {
         order.setCompleteAt(LocalDateTime.now());
         orderRepository.save(order);
 
-        clearCart(customer.getCart());
+        // Dong bo Payment voi don da huy - khong de payment dung o Pending/Paid trong khi don
+        // da Canceled (vd CASH da duoc confirm o trang Pending se "treo" mai neu khong sync).
+        Payment payment = order.getPayment();
+        if (payment != null && payment.getPaymentStatus() != PaymentMethodStatus.Paid) {
+            payment.setPaymentStatus(PaymentMethodStatus.Canceled);
+            paymentInternalService.savePaymentData(payment);
+        }
+
+        // KHONG clear gio hang hien tai cua khach o day - ly do giong handleApproveOrder.
 
         notificationInterface.createAndSendNotification(
                 "Order Canceled!",
@@ -382,6 +401,8 @@ public class OrderService {
                 UserNotifactionStatus.DELIVERED
         );
 
+        // Map DTO SAU khi orderStatus da doi thanh Canceled, de mail gui dung trang thai moi.
+        UpdateOrderByUserRes orderResponse = orderMapper.toGetOrderResponse(order);
         mailService.sendOrderCanceledEmail(orderResponse);
 
         return SuccessCode.CANCELED_ORDER.getMessage();
@@ -480,6 +501,10 @@ public class OrderService {
 
         Payment payment = new Payment();
         payment.setPaymentMethod(request.getPaymentMethod());
+        // Truoc day bo trong 2 field nay - Payment.paymentStatus = null, amount = 0 du don co
+        // tong tien that su (totalAmount da tinh o tren).
+        payment.setPaymentStatus(PaymentMethodStatus.Pending);
+        payment.setAmount(totalAmount);
         payment.setOrder(order);
         order.setPayment(payment);
         order.setShipAddress(request.getShipAddress());

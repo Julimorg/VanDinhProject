@@ -27,6 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 @Service
@@ -48,6 +49,8 @@ public class AuthService {
 
     private final JwtService jwtService;
 
+    private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
+    private static final long LOCKOUT_MINUTES = 15;
 
     private boolean isBlacklisted(SignedJWT signedJWT) {
         return invalidatedTokenRepository.existsById(jwtService.extractJwtId(signedJWT));
@@ -85,8 +88,27 @@ public class AuthService {
             throw new AppException(ErrorCode.BANNED);
         }
 
+        //? A6: khoa tam thoi sau qua nhieu lan dang nhap sai - chan brute-force mat khau vi
+        //? dang nhap truoc day khong gioi han so lan thu.
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
+            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
+        }
+
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
+            int attempts = user.getFailedLoginAttempts() + 1;
+            user.setFailedLoginAttempts(attempts);
+            if (attempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+                user.setLockedUntil(LocalDateTime.now().plusMinutes(LOCKOUT_MINUTES));
+                user.setFailedLoginAttempts(0);
+            }
+            userRepository.save(user);
             throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        if (user.getFailedLoginAttempts() != 0 || user.getLockedUntil() != null) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+            userRepository.save(user);
         }
 
         LoginRes loginRes=  authMapper.toLoginRes(user);
@@ -111,9 +133,14 @@ public class AuthService {
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
 
         User user = User.builder()
+                .firstName(req.getFirstName())
+                .lastName(req.getLastName())
                 .userName(req.getUserName())
                 .email(req.getEmail())
                 .password(passwordEncoder.encode(req.getPassword()))
+                .phone(req.getPhone())
+                .userDob(req.getUserDob())
+                .userAddress(req.getUserAddress())
                 .status(Status.ACTIVE)
                 .roles(Set.of(userRole))
                 .build();

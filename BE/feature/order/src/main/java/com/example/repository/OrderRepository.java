@@ -20,6 +20,8 @@ public interface OrderRepository extends JpaRepository<Order, String>, JpaSpecif
 
     Optional<Order> findByUserId(String userId);
 
+    boolean existsByUserId(String userId);
+
     Page<Order> findByUser(User user, Pageable pageable);
 
     @Query("select o from Order o where o.user = ?1 and o.orderId = ?2")

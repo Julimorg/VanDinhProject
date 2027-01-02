@@ -7,9 +7,11 @@ import com.example.common.dto.color.response.*;
 import com.example.persistence.entity.Album;
 import com.example.persistence.entity.Color;
 import com.example.persistence.entity.Supplier;
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(componentModel = "spring")
 public interface ColorMapper {
@@ -46,6 +48,9 @@ public interface ColorMapper {
 
     //* =========================== UPDATE MAPPER ===========================
 
+    // IGNORE: field khong gui trong request (null) se giu nguyen gia tri cu trong DB thay vi
+    // bi ghi de thanh null - UpdateColorReq co the chi gui 1 vai field khi sua.
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "colorImg", ignore = true)
     void toUpdateColor(@MappingTarget Color color, UpdateColorReq request);
 

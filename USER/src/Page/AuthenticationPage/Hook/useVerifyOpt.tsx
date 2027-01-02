@@ -7,7 +7,7 @@ import type { IVerifyOtp } from "../../../Interface/Auth/IVerifyOtp";
 
 type UseVerifyOptOptions = Omit<
   UseMutationOptions<
-    IApiResponse<void>,
+    IApiResponse<{ resetToken: string }>,
     Error,
     IVerifyOtp
   >,

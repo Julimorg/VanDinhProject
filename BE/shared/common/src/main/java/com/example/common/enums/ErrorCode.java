@@ -17,6 +17,7 @@ public enum ErrorCode {
         HttpStatus.UNAUTHORIZED
     ),
     BANNED("You have been banned!", HttpStatus.FORBIDDEN),
+    ACCOUNT_LOCKED("Too many failed login attempts! Account is temporarily locked, please try again later.", HttpStatus.FORBIDDEN),
     INVALID_TOKEN("Invalid Token!", HttpStatus.UNAUTHORIZED),
     PASSWORD_MISMATCH("Password MissMatch!", HttpStatus.UNAUTHORIZED),
     RESOURCE_ACCESS_DENIED("You do not have permission to access this resource!", HttpStatus.FORBIDDEN),
@@ -26,6 +27,8 @@ public enum ErrorCode {
     INVALID_OTP("Invalid OTP!", HttpStatus.BAD_REQUEST),
     OTP_EXPIRED("OTP Expired!", HttpStatus.BAD_REQUEST),
     OTP_NOT_VERIFIED("OTP has not been verified! Please verify OTP before changing password.", HttpStatus.BAD_REQUEST),
+    OTP_ATTEMPTS_EXCEEDED("Too many wrong OTP attempts! Please request a new OTP.", HttpStatus.TOO_MANY_REQUESTS),
+    INVALID_RESET_TOKEN("Invalid or missing reset token! Please verify OTP again.", HttpStatus.UNAUTHORIZED),
     EMAIL_EXISTED("Email Existed!", HttpStatus.BAD_REQUEST),
 
     // ======================= USER =======================
@@ -49,6 +52,10 @@ public enum ErrorCode {
     EMAIL_INVALID("Invalid Email Format", HttpStatus.BAD_REQUEST),
     PHONE_INVALID("Invalid Phone Number", HttpStatus.BAD_REQUEST),
     USER_NOT_EXISTED("User Not Existed", HttpStatus.NOT_FOUND),
+    USER_HAS_ORDER_HISTORY(
+        "Cannot delete this user: they still have order history (cascade delete would wipe it)!",
+        HttpStatus.BAD_REQUEST
+    ),
     EMAIl_EXISTED("Email Existed", HttpStatus.BAD_REQUEST),
     EMAIL_NOT_FOUND("Email Not Found", HttpStatus.NOT_FOUND),
     USER_NOT_FOUND("User Not Found", HttpStatus.NOT_FOUND),
@@ -72,6 +79,10 @@ public enum ErrorCode {
     ),
     VARIANT_NOT_FOUND("Product Variant Not Found", HttpStatus.NOT_FOUND),
     VARIANT_SKU_DUPLICATED("Variant SKU Duplicated!", HttpStatus.BAD_REQUEST),
+    VARIANT_HAS_DEPENDENTS(
+        "Cannot delete this variant: it is still in someone's cart or wishlist!",
+        HttpStatus.BAD_REQUEST
+    ),
     CATEGORY_TYPE_MISMATCH(
         "New category does not match this product's current type!",
         HttpStatus.BAD_REQUEST
@@ -80,6 +91,14 @@ public enum ErrorCode {
         "Missing required fields for this product's type (paint/tool/chemical)!",
         HttpStatus.BAD_REQUEST
     ),
+    // @Valid request field errors (message phai la ten enum nay, xem GlobalExceptionHandler)
+    PRODUCT_NAME_REQUIRED("Product name must not be empty!", HttpStatus.BAD_REQUEST),
+    SKU_REQUIRED("SKU must not be empty!", HttpStatus.BAD_REQUEST),
+    PRICE_REQUIRED("Price must not be empty!", HttpStatus.BAD_REQUEST),
+    PRICE_MUST_BE_POSITIVE("Price must be greater than 0!", HttpStatus.BAD_REQUEST),
+    DISCOUNT_INVALID("Discount must be between 0 and 100!", HttpStatus.BAD_REQUEST),
+    SUPPLIER_ID_REQUIRED("Supplier must not be empty!", HttpStatus.BAD_REQUEST),
+    CATEGORY_ID_REQUIRED("Category must not be empty!", HttpStatus.BAD_REQUEST),
     // ======================= SUPPLIER =======================
     SUPPLIER_NOT_EXISTED("Supplier Not Existed", HttpStatus.BAD_REQUEST),
     SUPPLIER_EXISTED("Supplier Existed", HttpStatus.BAD_REQUEST),
@@ -98,6 +117,14 @@ public enum ErrorCode {
     ),
     ALBUM_NOT_FOUND("Album not found!", HttpStatus.NOT_FOUND),
     ALBUM_SUPPLIER_MISMATCH("Album and Supplier Mismatch !" , HttpStatus.CONFLICT),
+    COLOR_HAS_DEPENDENTS(
+        "Cannot delete this color: there are still product variants using it!",
+        HttpStatus.BAD_REQUEST
+    ),
+    ALBUM_HAS_DEPENDENTS(
+        "Cannot delete this album: there are still Colors linked to it!",
+        HttpStatus.BAD_REQUEST
+    ),
     // ErrorCode
     COLOR_IMPORT_FILE_EMPTY("Import File Is Empty", HttpStatus.BAD_REQUEST),
     COLOR_IMPORT_INVALID_FORMAT("Import File Format Is Invalid", HttpStatus.BAD_REQUEST),
@@ -133,6 +160,10 @@ public enum ErrorCode {
     ORDER_ITEM_NOT_FOUND(" Order Item Not Found", HttpStatus.NOT_FOUND),
     ORDER_ALREADY_PROCESSED(
         "This order has already been Approved or Canceled and can no longer be changed!",
+        HttpStatus.BAD_REQUEST
+    ),
+    UNSUPPORTED_PAYMENT_METHOD(
+        "This payment method is not supported yet, please choose CASH or BANK_TRANSFER!",
         HttpStatus.BAD_REQUEST
     ),
 

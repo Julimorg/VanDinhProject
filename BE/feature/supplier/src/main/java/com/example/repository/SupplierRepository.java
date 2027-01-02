@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface SupplierRepository extends JpaRepository<Supplier, String>, JpaSpecificationExecutor<Supplier> {
 
@@ -13,4 +15,6 @@ public interface SupplierRepository extends JpaRepository<Supplier, String>, Jpa
     boolean existsBySupplierEmail(String supplierEmail);
 
     boolean existsBySupplierNameIgnoreCase(String supplierName);
+
+    Optional<Supplier> findBySupplierNameIgnoreCase(String supplierName);
 }

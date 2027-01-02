@@ -7,6 +7,7 @@ import com.example.common.interfaces.product.ProductInternalService;
 import com.example.mapper.ProductMapper;
 import com.example.persistence.entity.Product;
 import com.example.persistence.entity.ProductVariant;
+import com.example.repository.PaintDetailRepository;
 import com.example.repository.ProductRepository;
 import com.example.repository.ProductVariantRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,8 @@ public class ProductInternalServiceImpl implements ProductInternalService {
     private final ProductRepository productRepository;
 
     private final ProductVariantRepository productVariantRepository;
+
+    private final PaintDetailRepository paintDetailRepository;
 
     private final ProductMapper productMapper;
 
@@ -98,6 +101,11 @@ public class ProductInternalServiceImpl implements ProductInternalService {
     }
 
     @Override
+    public boolean existsByColorId(String colorId) {
+        return paintDetailRepository.existsByColorColorId(colorId);
+    }
+
+    @Override
     public ProductVariant getVariantById(String variantId) {
         return productVariantRepository.findById(variantId)
                 .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
@@ -106,5 +114,10 @@ public class ProductInternalServiceImpl implements ProductInternalService {
     @Override
     public void saveVariantData(ProductVariant variant) {
         productVariantRepository.save(variant);
+    }
+
+    @Override
+    public java.util.Optional<ProductVariant> findVariantBySku(String sku) {
+        return productVariantRepository.findBySku(sku);
     }
 }
