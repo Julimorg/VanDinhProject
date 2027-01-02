@@ -32,6 +32,16 @@ public class ForgotPassword {
     @Builder.Default
     private Boolean verified = false;
 
+    // Sinh ngau nhien (SecureRandom) khi verify-otp thanh cong, tra ve cho client va bat buoc
+    // phai gui lai dung gia tri nay khi goi change-password. Neu khong co buoc nay, chi can biet
+    // email nan nhan la doi duoc mat khau trong luc OTP con "verified" con hieu luc (A5).
+    private String resetToken;
+
+    // Dem so lan nhap sai OTP; qua nguong thi huy ban ghi, bat gui OTP moi - chan brute-force
+    // do OTP 6 so (~900000 gia tri) khong gioi han so lan thu (A6).
+    @Builder.Default
+    private int attemptCount = 0;
+
     @OneToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     private User user;

@@ -88,7 +88,7 @@ public class ForPublicController {
         return ApiResponse.<Page<GetColorRes>>builder()
                 .status_code(HttpStatus.OK.value())
                 .message("Successfully!")
-                .data(colorServiceInterface.getColorBySupplier(keyword, supplierName, pageable))
+                .data(colorServiceInterface.getColorBySupplierName(keyword, supplierName, pageable))
                 .timestamp(LocalDateTime.now())
                 .build();
     }

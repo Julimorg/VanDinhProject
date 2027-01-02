@@ -18,12 +18,12 @@ import org.springframework.web.multipart.MultipartFile;
 @AllArgsConstructor
 @Builder
 public class UpdateProductReq {
-    @NotBlank(message = "Tên sản phẩm không được trống")
+    @NotBlank(message = "PRODUCT_NAME_REQUIRED")
     private String productName;
 
     private String productDescription;
 
-    @NotBlank(message = "Nhà cung cấp không được trống")
+    @NotBlank(message = "SUPPLIER_ID_REQUIRED")
     private String supplierId;
 
     private String categoryId;

@@ -12,53 +12,48 @@ export const useAuthStore = create<AuthState>()(
       email: null,
       userImg: null,
       id: null,
+      isBootstrapped: false,
       setTokens: (
         accessToken: string | null,
         refreshToken: string | null,
-        userName: string | null,  
+        userName: string | null,
         email: string | null,
         userImg: string | null,
-        id: string | null         
+        id: string | null
       ) => {
-        console.log('setTokens called with correct order:', { 
-          accessToken: accessToken ? '***' : null,
-          refreshToken: refreshToken ? '***' : null,
+        set({
+          accessToken,
+          refreshToken,
           userName,
-          id,
           email,
-          userImg 
+          userImg,
+          id
         });
-        
-        set({ 
-          accessToken, 
-          refreshToken, 
-          userName, 
-          email, 
-          userImg, 
-          id 
-        }); 
-
-        // //? Log localStorage sau persist (tăng timeout nếu cần, hoặc dùng callback nếu có)
-        // setTimeout(() => {
-        //   // const stored = localStorage.getItem('auth-storage');
-        //   // console.log('localStorage after persist:', stored ? JSON.parse(stored) : null);
-        // }, 200); 
       },
       clearTokens: () => {
-        set({ 
-          accessToken: null, 
-          refreshToken: null, 
-          userName: null, 
-          email: null, 
-          userImg: null, 
-          id: null 
+        set({
+          accessToken: null,
+          refreshToken: null,
+          userName: null,
+          email: null,
+          userImg: null,
+          id: null
         });
-        localStorage.removeItem('auth-storage');
-        console.log('Tokens cleared from state and localStorage');
       },
+      setBootstrapped: () => set({ isBootstrapped: true }),
     }),
     {
-      name: 'auth-storage', 
+      name: 'auth-storage',
+      // A10: access/refresh token KHONG con duoc ghi xuong localStorage - neu trang bi XSS,
+      // script doc localStorage se khong con lay duoc token (token that gio chi song trong
+      // bo nho JS cua phien hien tai, va nguon that su la cookie httpOnly server set, JS
+      // khong doc duoc). Chi luu cac field hien thi, khong nhay cam.
+      partialize: (state) => ({
+        userName: state.userName,
+        email: state.email,
+        userImg: state.userImg,
+        id: state.id,
+      }),
     }
   )
 );

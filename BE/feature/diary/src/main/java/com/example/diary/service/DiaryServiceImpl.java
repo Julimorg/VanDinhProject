@@ -288,12 +288,20 @@ public class DiaryServiceImpl implements DiaryService {
     @Transactional
     public void deleteDiaryItem(String diaryId, String itemId) {
 
-        itemRepository.findById(itemId)
+        UserDiary diary = findDiaryOrThrow(diaryId);
+
+        utilSecurityClass.requireOwnerOrAdmin(diary.getUser().getId());
+
+        UserDiaryItem item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new AppException(ErrorCode.DIARY_ITEMS_NOT_FOUND));
 
-        itemRepository.deleteById(itemId);
+        // Truoc day khong check item co thuc su thuoc ve diary nay khong - truyen dung diaryId
+        // minh so huu kem itemId cua 1 diary khac (vd nguoi khac) van xoa duoc (IDOR).
+        if (!item.getDiary().getId().equals(diaryId)) {
+            throw new AppException(ErrorCode.DIARY_ITEMS_NOT_FOUND);
+        }
 
-        UserDiary diary = findDiaryOrThrow(diaryId);
+        itemRepository.deleteById(itemId);
 
         recalculateAndSaveDiary(diary, diaryId);
     }

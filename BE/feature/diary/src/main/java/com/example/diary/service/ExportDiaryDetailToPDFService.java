@@ -3,6 +3,7 @@ package com.example.diary.service;
 import com.example.common.dto.diary.response.DiaryDayGroup;
 import com.example.common.dto.diary.response.GetDiaryDetailRes;
 import com.example.common.dto.diary.response.GetListItemsDiary;
+import com.example.common.util.StoreInvoiceProperties;
 import com.example.common.util.VietnamCurrencyUtil;
 import com.itextpdf.html2pdf.ConverterProperties;
 import com.itextpdf.html2pdf.HtmlConverter;
@@ -31,15 +32,9 @@ public class ExportDiaryDetailToPDFService {
 
     private final DiaryService diaryService;
 
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final StoreInvoiceProperties storeInvoiceProperties;
 
-    // ==== Thông tin cửa hàng — config trực tiếp tại đây ====
-    private static final String STORE_NAME      = "VẠN DINH";
-    private static final String STORE_ADDRESS   = "123 Đường ABC, Quận 1, TP.HCM";
-    private static final String STORE_PHONE     = "0123 456 789";
-    private static final String STORE_TAX_CODE  = "0123456789";
-    private static final String BANK_ACCOUNT    = "0123456789";
-    private static final String BANK_NAME       = "Vietcombank - CN TP.HCM";
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Getter
     @Builder
@@ -109,12 +104,12 @@ public class ExportDiaryDetailToPDFService {
     private Context buildContext(GetDiaryDetailRes diary, List<InvoiceRow> rows) {
         Context ctx = new Context(new Locale("vi", "VN"));
 
-        ctx.setVariable("storeName", STORE_NAME);
-        ctx.setVariable("storeAddress", STORE_ADDRESS);
-        ctx.setVariable("storePhone", STORE_PHONE);
-        ctx.setVariable("storeTaxCode", STORE_TAX_CODE);
-        ctx.setVariable("bankAccount", BANK_ACCOUNT);
-        ctx.setVariable("bankName", BANK_NAME);
+        ctx.setVariable("storeName", storeInvoiceProperties.getStoreName());
+        ctx.setVariable("storeAddress", storeInvoiceProperties.getStoreAddress());
+        ctx.setVariable("storePhone", storeInvoiceProperties.getStorePhone());
+        ctx.setVariable("storeTaxCode", storeInvoiceProperties.getStoreTaxCode());
+        ctx.setVariable("bankAccount", storeInvoiceProperties.getBankAccount());
+        ctx.setVariable("bankName", storeInvoiceProperties.getBankName());
 
         ctx.setVariable("diary", diary);
         ctx.setVariable("diaryDate", diary.getCreatedAt() != null

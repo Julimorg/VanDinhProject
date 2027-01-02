@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PaintDetailRepository extends JpaRepository<PaintDetail, String> {
+
+    boolean existsByColorColorId(String colorId);
 }

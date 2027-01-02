@@ -51,6 +51,13 @@ public class User {
 
     private LocalDate userDob;
 
+    // Dem so lan dang nhap sai lien tiep; qua nguong thi khoa tam thoi (lockedUntil) - chan
+    // brute-force mat khau vi dang nhap hien khong gioi han so lan thu (A6).
+    @Builder.Default
+    private int failedLoginAttempts = 0;
+
+    private LocalDateTime lockedUntil;
+
     @CreationTimestamp
     @Column(name = "create_at", updatable = false, nullable = false)
     private LocalDateTime createAt;

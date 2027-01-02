@@ -10,4 +10,6 @@ public interface CartInternalService {
     void saveCartData(Cart cart);
 
     Cart getCart(String cartId);
+
+    boolean existsByVariantId(String variantId);
 }

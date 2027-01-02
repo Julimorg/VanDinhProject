@@ -8,11 +8,14 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ProductVariantRepository extends JpaRepository<ProductVariant, String> {
 
     boolean existsBySku(String sku);
+
+    Optional<ProductVariant> findBySku(String sku);
 
     List<ProductVariant> findByProductProductId(String productId);
 

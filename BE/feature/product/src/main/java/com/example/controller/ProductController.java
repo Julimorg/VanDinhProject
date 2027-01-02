@@ -12,6 +12,7 @@ import com.example.common.service.ExcelImportService;
 import com.example.common.util.QRGenerateUtil;
 import com.example.service.ProductImportService;
 import com.example.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -103,7 +104,7 @@ public class ProductController {
     }
 
     @PostMapping(value = "/create-product", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ApiResponse<CreateProductRes> createProduct(@ModelAttribute CreateProductReq request){
+    ApiResponse<CreateProductRes> createProduct(@Valid @ModelAttribute CreateProductReq request){
         return ApiResponse.<CreateProductRes>builder()
 
                 .status_code(SuccessCode.CREATE_PRODUCT.getStatusCode().value())
@@ -146,7 +147,7 @@ public class ProductController {
 
     @PatchMapping(value = "/update/{productId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<UpdateProductRes> updateProduct(@PathVariable String productId,
-                                                @ModelAttribute UpdateProductReq request){
+                                                @Valid @ModelAttribute UpdateProductReq request){
         return ApiResponse.<UpdateProductRes>builder()
 
                 .status_code(SuccessCode.UPDATE_PRODUCT.getStatusCode().value())
@@ -158,7 +159,7 @@ public class ProductController {
 
     @PatchMapping(value = "update-quantity/{variantId}")
     ApiResponse<UpdateProductQuantityRes> updateProductQuantity(@PathVariable String variantId,
-                                                                @RequestBody UpdateProductQuantityReq request){
+                                                                @Valid @RequestBody UpdateProductQuantityReq request){
         return ApiResponse.<UpdateProductQuantityRes>builder()
                 .status_code(SuccessCode.UPDATE_PRODUCT_QUANTITY.getStatusCode().value())
                 .message(SuccessCode.UPDATE_PRODUCT_QUANTITY.getMessage())
@@ -169,7 +170,7 @@ public class ProductController {
 
     @PostMapping(value = "/{productId}/variants", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<ProductVariantRes> createProductVariant(@PathVariable String productId,
-                                                        @ModelAttribute CreateProductVariantReq request){
+                                                        @Valid @ModelAttribute CreateProductVariantReq request){
         return ApiResponse.<ProductVariantRes>builder()
                 .status_code(SuccessCode.CREATE_PRODUCT_VARIANT.getStatusCode().value())
                 .message(SuccessCode.CREATE_PRODUCT_VARIANT.getMessage())
@@ -180,7 +181,7 @@ public class ProductController {
 
     @PatchMapping(value = "/variants/{variantId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<ProductVariantRes> updateProductVariant(@PathVariable String variantId,
-                                                        @ModelAttribute UpdateProductVariantReq request){
+                                                        @Valid @ModelAttribute UpdateProductVariantReq request){
         return ApiResponse.<ProductVariantRes>builder()
                 .status_code(SuccessCode.UPDATE_PRODUCT_VARIANT.getStatusCode().value())
                 .message(SuccessCode.UPDATE_PRODUCT_VARIANT.getMessage())

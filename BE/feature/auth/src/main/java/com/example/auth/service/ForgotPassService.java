@@ -3,6 +3,7 @@ import com.example.auth.repository.AuthRepository;
 import com.example.auth.repository.ForgotPasswordRepository;
 import com.example.common.dto.auth.request.ChangePasswordReq;
 import com.example.common.dto.auth.request.VerifyOtp;
+import com.example.common.dto.auth.response.VerifyOtpRes;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.util.GenerateOtp;
@@ -16,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Date;
@@ -32,6 +35,7 @@ public class ForgotPassService {
     private static final long OTP_EXPIRY_MS = 5 * 60 * 1000L;
     private static final int OTP_MIN = 100_000;
     private static final int OTP_MAX = 999_999;
+    private static final int MAX_OTP_ATTEMPTS = 5;
 
     private final UserRepository userRepository;
 
@@ -67,6 +71,8 @@ public class ForgotPassService {
                     existing.setOtp(otp);
                     existing.setExpirationTime(expiryTime);
                     existing.setVerified(false);
+                    existing.setResetToken(null);
+                    existing.setAttemptCount(0);
                     return existing;
                 })
                 .orElseGet(() -> ForgotPassword.builder()
@@ -86,12 +92,12 @@ public class ForgotPassService {
         }
     }
 
-    public void verifyOtp(String email, VerifyOtp otpReq) {
+    @Transactional
+    public VerifyOtpRes verifyOtp(String email, VerifyOtp otpReq) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.EMAIL_NOT_FOUND));
 
-        ForgotPassword forgotPassword = forgotPasswordRepository
-                .findByOtpAndUser(otpReq.getOtp(), user)
+        ForgotPassword forgotPassword = forgotPasswordRepository.findByUser(user)
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_OTP));
 
         //? check ExpiryDate của OTP
@@ -105,8 +111,27 @@ public class ForgotPassService {
             throw new AppException(ErrorCode.OTP_EXPIRED);
         }
 
+        //? A6: gioi han so lan nhap sai OTP - OTP chi co 6 so (~900000 gia tri), khong gioi han
+        //? so lan thu se cho phep brute-force trong 5 phut hieu luc cua OTP.
+        if (forgotPassword.getAttemptCount() >= MAX_OTP_ATTEMPTS) {
+            forgotPasswordRepository.delete(forgotPassword);
+            throw new AppException(ErrorCode.OTP_ATTEMPTS_EXCEEDED);
+        }
+
+        if (forgotPassword.getOtp() != otpReq.getOtp()) {
+            forgotPassword.setAttemptCount(forgotPassword.getAttemptCount() + 1);
+            forgotPasswordRepository.save(forgotPassword);
+            throw new AppException(ErrorCode.INVALID_OTP);
+        }
+
+        //? A5: sinh reset-token ngau nhien, rieng cho lan verify nay - change-password phai
+        //? gui lai dung token nay, khong con chi dua vao viec biet email la du.
+        String resetToken = generateOtp.generateResetToken();
         forgotPassword.setVerified(true);
+        forgotPassword.setResetToken(resetToken);
         forgotPasswordRepository.save(forgotPassword);
+
+        return VerifyOtpRes.builder().resetToken(resetToken).build();
     }
 
     @Transactional
@@ -132,6 +157,17 @@ public class ForgotPassService {
         if (forgotPassword.getExpirationTime().isBefore(LocalDateTime.now())) {
             forgotPasswordRepository.delete(forgotPassword);
             throw new AppException(ErrorCode.OTP_EXPIRED);
+        }
+
+        //? A5: bat buoc token tra ve tu verify-otp phai khop - chan truong hop ai do chi biet
+        //? email nan nhan goi thang change-password trong luc OTP cua nan nhan con "verified".
+        String providedToken = changePassword.getResetToken();
+        String storedToken = forgotPassword.getResetToken();
+        if (storedToken == null || providedToken == null
+                || !MessageDigest.isEqual(
+                        storedToken.getBytes(StandardCharsets.UTF_8),
+                        providedToken.getBytes(StandardCharsets.UTF_8))) {
+            throw new AppException(ErrorCode.INVALID_RESET_TOKEN);
         }
 
         String encodedPassword = passwordEncoder.encode(changePassword.getNewPassword());

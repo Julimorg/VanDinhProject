@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
+import java.util.Base64;
 
 @Component
 @RequiredArgsConstructor
@@ -17,6 +18,14 @@ public class GenerateOtp {
 
     public int generateOtp() {
         return SECURE_RANDOM.nextInt(OTP_MAX - OTP_MIN + 1) + OTP_MIN;
+    }
+
+    // Token chung minh nguoi goi change-password chinh la nguoi vua verify-otp thanh cong
+    // (xem ForgotPassword.resetToken) - 32 byte ngau nhien, khong the doan duoc.
+    public String generateResetToken() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
 }

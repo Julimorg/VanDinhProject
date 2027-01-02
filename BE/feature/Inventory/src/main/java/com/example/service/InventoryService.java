@@ -7,9 +7,11 @@ import com.example.common.dto.inventory.request.UpdatePurchaseOrderStatusReq;
 import com.example.common.dto.inventory.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
+import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.user.UserInternalService;
 import com.example.config.InventorySpecification;
 import com.example.mapper.PurchaseOrderMapper;
+import com.example.persistence.entity.ProductVariant;
 import com.example.persistence.entity.PurchaseOrder;
 import com.example.persistence.entity.PurchaseOrderItem;
 import com.example.persistence.entity.User;
@@ -46,7 +48,28 @@ public class InventoryService {
 
     private final UserInternalService userService;
 
+    private final ProductInternalService productInternalService;
+
     private final UtilSecurityClass utilSecurityClass;
+
+    // Tang ton kho cho tung item khi phieu nhap chuyen sang RECEIVED - khop theo productCode
+    // (SKU) vi PurchaseOrderItem la snapshot tu do, khong co FK that su toi ProductVariant.
+    // Item nao khong khop duoc SKU nao trong catalog thi bo qua (log warn), khong chan ca
+    // phieu nhap vi co the la hang/SKU chua dang ky trong catalog.
+    private void restockFromPurchaseOrder(PurchaseOrder purchaseOrder) {
+        for (PurchaseOrderItem item : purchaseOrder.getItems()) {
+            if (item.getProductCode() == null || item.getProductCode().isBlank()) {
+                continue;
+            }
+            productInternalService.findVariantBySku(item.getProductCode())
+                    .ifPresentOrElse(variant -> {
+                        variant.setQuantity(variant.getQuantity() + item.getQuantityOrdered());
+                        productInternalService.saveVariantData(variant);
+                    }, () -> log.warn(
+                            "restockFromPurchaseOrder: no ProductVariant matches SKU [{}] (purchaseOrderId={}) - skipped",
+                            item.getProductCode(), purchaseOrder.getPurchaseOrderId()));
+        }
+    }
 
     private void reCalculatePurchaseOrder(PurchaseOrder purchaseOrder) {
 
@@ -96,6 +119,7 @@ public class InventoryService {
         return purchaseOrderMapper.toGetPurchaseOrderDetail(purchaseOrder);
     }
 
+    @Transactional
     public GetPurchaseOrderRes updatePurchaseOrderStatus(String purchaseOrderId, UpdatePurchaseOrderStatusReq req) {
 
         if (PurchaseOrderStatus.DRAFTED.equals(req.getStatus()))
@@ -105,7 +129,17 @@ public class InventoryService {
                 .findById(purchaseOrderId)
                 .orElseThrow(() -> new AppException(ErrorCode.PURCHASE_ORDER_NOT_FOUND));
 
+        // Chi tang ton kho + set receivedDate khi THUC SU chuyen sang RECEIVED lan dau - neu
+        // da RECEIVED tu truoc roi (vd goi lai API nhieu lan) thi khong cong don ton kho nua.
+        boolean justReceived = PurchaseOrderStatus.RECEIVED.equals(req.getStatus())
+                && purchaseOrder.getStatus() != PurchaseOrderStatus.RECEIVED;
+
         purchaseOrder.setStatus(req.getStatus());
+
+        if (justReceived) {
+            purchaseOrder.setReceivedDate(LocalDateTime.now());
+            restockFromPurchaseOrder(purchaseOrder);
+        }
 
         return purchaseOrderMapper.toGetPurchaseOrder(purchaseOrderRepository.save(purchaseOrder));
 
@@ -174,24 +208,41 @@ public class InventoryService {
         return exportPurchaseOrderPdfFile.export(order);
     }
 
+    @Transactional
     public void deletePurchaseItemOrderById(String itemId){
 
         PurchaseOrderItem purchaseOrderItem = purchaseOrderItemRepository.findById(itemId)
                 .orElseThrow(() -> new AppException(ErrorCode.PURCHASE_ORDER_NOT_FOUND));
 
-        purchaseOrderItemRepository.deleteById(itemId);
+        PurchaseOrder purchaseOrder = purchaseOrderItem.getPurchaseOrder();
+
+        // PurchaseOrder.items la @OneToMany(orphanRemoval = true) - xoa khoi list nay se tu
+        // sinh DELETE luc flush, khong can goi purchaseOrderItemRepository.deleteById() rieng
+        // (goi ca 2 se thanh xoa 2 lan tren cung 1 dong).
+        purchaseOrder.getItems().remove(purchaseOrderItem);
+
+        // Xoa item xong phai tinh lai tong so luong/gia cua phieu nhap - neu khong, tong cu
+        // (con tinh ca item vua xoa) se bi "treo" sai cho den lan sua item tiep theo.
+        reCalculatePurchaseOrder(purchaseOrder);
+        purchaseOrderRepository.save(purchaseOrder);
     }
 
+    @Transactional
     public UpdatePurchaseOrderRes updatePurchaseOrder(String purchaseOrderId,
                                                       UpdatePurchaseOrderReq req ){
 
         PurchaseOrder purchaseOrder = purchaseOrderRepository
                 .findById(purchaseOrderId).orElseThrow(() -> new AppException(ErrorCode.PURCHASE_ORDER_NOT_FOUND));
 
+        PurchaseOrderStatus previousStatus = purchaseOrder.getStatus();
+
         purchaseOrderMapper.updatePurchaseOrderFromReq(req, purchaseOrder);
 
-        if ("RECEIVED".equals(req.getStatus())) {
+        // Chi tang ton kho + set receivedDate khi THUC SU chuyen sang RECEIVED lan dau - giong
+        // guard trong updatePurchaseOrderStatus(), tranh cong don ton kho nhieu lan.
+        if ("RECEIVED".equals(req.getStatus()) && previousStatus != PurchaseOrderStatus.RECEIVED) {
             purchaseOrder.setReceivedDate(LocalDateTime.now());
+            restockFromPurchaseOrder(purchaseOrder);
         }
 
         purchaseOrder.setUpdateAt(LocalDateTime.now());

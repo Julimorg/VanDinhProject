@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -36,6 +37,11 @@ public class SupplierInternalServiceImpl implements SupplierInternalService {
                 .orElseThrow(() -> new AppException(ErrorCode.SUPPLIER_NOT_FOUND));
 
         return supplierMapper.toConfigSupplierInternalDto(supplier);
+    }
+
+    @Override
+    public Optional<Supplier> findBySupplierName(String supplierName) {
+        return supplierRepository.findBySupplierNameIgnoreCase(supplierName);
     }
 
     @Override

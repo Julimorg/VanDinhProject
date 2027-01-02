@@ -2,6 +2,7 @@ package com.example.auth.controller;
 import com.example.auth.service.ForgotPassService;
 import com.example.common.dto.auth.request.ChangePasswordReq;
 import com.example.common.dto.auth.request.VerifyOtp;
+import com.example.common.dto.auth.response.VerifyOtpRes;
 import com.example.common.enums.SuccessCode;
 import com.example.common.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -33,13 +34,14 @@ public class ForgetPasswordController {
 
 
     @PostMapping("/verify-otp/{email}")
-    public ApiResponse<String> verifyOtp(@RequestBody VerifyOtp otp,
+    public ApiResponse<VerifyOtpRes> verifyOtp(@RequestBody VerifyOtp otp,
                                          @PathVariable("email") String email){
-        forgetPassService.verifyOtp(email, otp);
+        VerifyOtpRes res = forgetPassService.verifyOtp(email, otp);
         return ApiResponse
-                .<String>builder()
+                .<VerifyOtpRes>builder()
                 .status_code(SuccessCode.OTP_VERIFIED.getStatusCode().value())
                 .message(SuccessCode.OTP_VERIFIED.getMessage())
+                .data(res)
                 .timestamp(LocalDateTime.now())
                 .build();
     }

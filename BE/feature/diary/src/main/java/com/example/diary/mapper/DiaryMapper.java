@@ -18,6 +18,9 @@ public interface DiaryMapper {
 
     CreateDiaryRes toCreateDiary(UserDiary userDiary);
 
+    // UserDiary.updateAt vs GetDiaryRes.updatedAt ten khong khop (thieu chu "d") nen MapStruct
+    // auto-map theo ten khong ra duoc, luon null - phai map tay.
+    @Mapping(source = "updateAt", target = "updatedAt")
     GetDiaryRes toGetDiary(UserDiary diary);
 
     GetListItemsDiary toGetListItemsDiary(UserDiaryItem item);

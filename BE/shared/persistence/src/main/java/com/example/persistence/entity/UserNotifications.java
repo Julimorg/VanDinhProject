@@ -3,6 +3,7 @@ import com.example.persistence.enumTable.UserNotifactionSendChannel;
 import com.example.persistence.enumTable.UserNotifactionStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -34,6 +35,10 @@ public class UserNotifications {
 
     private LocalDateTime deliveredAt;
 
+    // Truoc day khong co gia tri nao gan createAt luc tao (NotificationService khong set), nen
+    // luon null - "5 thong bao moi nhat" sort theo field nay bi sai thu tu. @CreationTimestamp
+    // de Hibernate tu set luc insert, khong phu thuoc code goi builder co nho set hay khong.
+    @CreationTimestamp
     private LocalDateTime createAt;
 
     private LocalDateTime clickedAt;

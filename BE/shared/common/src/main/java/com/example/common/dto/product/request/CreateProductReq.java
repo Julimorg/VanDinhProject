@@ -1,6 +1,7 @@
 package com.example.common.dto.product.request;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -26,30 +27,32 @@ import java.math.BigDecimal;
 @Builder
 public class CreateProductReq {
 
-    @NotBlank(message = "Tên sản phẩm không được trống")
+    @NotBlank(message = "PRODUCT_NAME_REQUIRED")
     private String productName;
 
     private String productDescription;
 
-    @NotBlank(message = "Nhà cung cấp không được trống")
+    @NotBlank(message = "SUPPLIER_ID_REQUIRED")
     private String supplierId;
 
-    @NotBlank(message = "Thành phần không được trống")
+    @NotBlank(message = "CATEGORY_ID_REQUIRED")
     private String categoryId;
 
     private MultipartFile[] productImage;
 
     // ── Variant đầu tiên ──────
-    @NotBlank(message = "Mã sản phẩm (SKU) không được trống")
+    @NotBlank(message = "SKU_REQUIRED")
     private String sku;
 
-    @NotNull(message = "Giá không được để trống")
-    @DecimalMin(value = "0.0", inclusive = false, message = "Giá phải lớn hơn 0")
+    @NotNull(message = "PRICE_REQUIRED")
+    @DecimalMin(value = "0.0", inclusive = false, message = "PRICE_MUST_BE_POSITIVE")
     private BigDecimal price;
 
-    @Min(value = 0, message = "Số lượng không được âm")
+    @Min(value = 0, message = "PRODUCT_QUANTITY_CAN_NOT_BE_NEGATIVE")
     private int quantity;
 
+    @Min(value = 0, message = "DISCOUNT_INVALID")
+    @Max(value = 100, message = "DISCOUNT_INVALID")
     private double discount;
 
     private String variantLabel;

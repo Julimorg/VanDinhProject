@@ -124,11 +124,15 @@ public class SupplierService implements SupplierPublicService {
 
         supplierMapper.toUpdateSupplierReq(supplier, request);
 
-        supplier.setSupplierImg(fileUploadService
+        // uploadImageIfPresent tra ve null khi khong co file moi - chi ghi de anh khi thuc su
+        // co anh moi, tranh xoa mat anh cu luc sua cac field khac ma khong kem anh.
+        String newSupplierImg = fileUploadService
                 .uploadImageIfPresent(
                         request.getSupplierImg(),
-                        supplier.getSupplierName())
-        );
+                        supplier.getSupplierName());
+        if (newSupplierImg != null) {
+            supplier.setSupplierImg(newSupplierImg);
+        }
 
         supplier = supplierRepository.save(supplier);
 //        elasticSearchService.saveSupplier(supplier);

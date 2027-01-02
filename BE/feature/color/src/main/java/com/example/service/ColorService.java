@@ -5,6 +5,7 @@ import com.example.common.dto.color.response.*;
 import com.example.common.enums.ErrorCode;
 import com.example.common.exception.AppException;
 import com.example.common.interfaces.color.ColorPublicService;
+import com.example.common.interfaces.product.ProductInternalService;
 import com.example.common.interfaces.supplier.SupplierInternalService;
 import com.example.common.service.CloudinaryService;
 import com.example.common.service.ExcelExportService;
@@ -50,6 +51,8 @@ public class ColorService implements ColorPublicService {
 
     private final SupplierInternalService supplierInternalService;
 
+    private final ProductInternalService productInternalService;
+
     private final FileUploadService fileUploadService;
 
     private final ColorImportHandler colorImportHandler;
@@ -76,6 +79,25 @@ public class ColorService implements ColorPublicService {
                                                 Pageable pageable) {
 
         supplierInternalService.getSupplierById(supplierId);
+
+        Specification<Color> spec = ColorSpecification.hasSupplierId(supplierId)
+                .and(ColorSpecification.from(ColorSpecification.ColorFilter.of(keyword)));
+
+        return colorRepository.findAll(spec, pageable)
+                .map(colorMapper::toGetColorRes);
+    }
+
+    // API public (for-public/get-color) loc theo TEN nha cung cap chu khong phai ID - bo trong
+    // thi khong loc (khong goi getSupplierById(null) nhu getColorBySupplier() se lam).
+    @Override
+    public Page<GetColorRes> getColorBySupplierName(String keyword, String supplierName, Pageable pageable) {
+
+        String supplierId = null;
+        if (StringUtils.hasText(supplierName)) {
+            supplierId = supplierInternalService.findBySupplierName(supplierName)
+                    .map(Supplier::getSupplierId)
+                    .orElseThrow(() -> new AppException(ErrorCode.SUPPLIER_NOT_FOUND));
+        }
 
         Specification<Color> spec = ColorSpecification.hasSupplierId(supplierId)
                 .and(ColorSpecification.from(ColorSpecification.ColorFilter.of(keyword)));
@@ -135,7 +157,12 @@ public class ColorService implements ColorPublicService {
                 .findById(colorId)
                 .orElseThrow(() -> new RuntimeException("Color not Found!"));
 
-        color.setColorImg(fileUploadService.uploadImageIfPresent(request.getColorImg(), request.getColorName()));
+        // uploadImageIfPresent tra ve null khi khong co file moi - chi ghi de anh khi thuc su
+        // co anh moi, tranh xoa mat anh cu luc sua cac field khac ma khong kem anh.
+        String newColorImg = fileUploadService.uploadImageIfPresent(request.getColorImg(), request.getColorName());
+        if (newColorImg != null) {
+            color.setColorImg(newColorImg);
+        }
 
         colorMapper.toUpdateColor(color, request);
 
@@ -160,8 +187,10 @@ public class ColorService implements ColorPublicService {
             throw new AppException(ErrorCode.COLOR_IMPORT_FILE_EMPTY);
         }
 
+        // albumId la optional (giong Excel import) - truoc day check khong dieu kien nen
+        // moi dong thieu albumId (hop le) deu bi bao ALBUM_NOT_FOUND.
         for( ColorImportItemReq i : items) {
-            if (!albumRepository.existsAlbumByAlbumId(i.getAlbumId())) {
+            if (StringUtils.hasText(i.getAlbumId()) && !albumRepository.existsAlbumByAlbumId(i.getAlbumId())) {
                 throw new AppException(ErrorCode.ALBUM_NOT_FOUND);
             }
         }
@@ -195,6 +224,11 @@ public class ColorService implements ColorPublicService {
     public void deleteColor(String colorId){
         if(!colorRepository.existsById(colorId)){
             throw new AppException(ErrorCode.COLOR_NOT_FOUND);
+        }
+        // Tu choi xoa neu con ProductVariant (paint) dang tham chieu mau nay, tranh 500 do
+        // FK violation - giong pattern existsByCategoryId/existsBySupplierId.
+        if (productInternalService.existsByColorId(colorId)) {
+            throw new AppException(ErrorCode.COLOR_HAS_DEPENDENTS);
         }
         colorRepository.deleteById(colorId);
     }
@@ -240,6 +274,11 @@ public class ColorService implements ColorPublicService {
     public void deleteAlbum(String albumId) {
         if (!albumRepository.existsById(albumId)){
             throw new AppException(ErrorCode.ALBUM_NOT_FOUND);
+        }
+
+        // Tu choi xoa neu con Color dang tham chieu album nay, tranh 500 do FK violation.
+        if (colorRepository.existsByAlbumAlbumId(albumId)) {
+            throw new AppException(ErrorCode.ALBUM_HAS_DEPENDENTS);
         }
 
         albumRepository.deleteById(albumId);

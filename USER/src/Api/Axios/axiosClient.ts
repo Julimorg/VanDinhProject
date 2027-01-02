@@ -23,10 +23,13 @@ interface ErrorResponse {
 // AXIOS INSTANCE
 // ============================================
 const axiosClient = axios.create({
-  baseURL: PUBLIC_API, 
+  baseURL: PUBLIC_API,
   headers: {
     'Content-Type': 'application/json',
   },
+  // A10: bat buoc de trinh duyet gui kem cookie httpOnly (access_token/refresh_token) cho
+  // moi request - day la kenh xac thuc chinh sau khi token khong con luu o localStorage.
+  withCredentials: true,
 });
 
 axiosClient.defaults.timeout = 1000 * 60 * 10;
@@ -120,17 +123,11 @@ axiosClient.interceptors.response.use(
       }
 
       isRefreshing = true;
-      const refreshToken = useAuthStore.getState().refreshToken;
 
-      if (!refreshToken) {
-        console.error('Không có refresh token');
-        isRefreshing = false;
-        processQueue(new Error('Không có refresh token'), null);
-        useAuthStore.getState().clearTokens();
-        toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!');
-        return Promise.reject(error);
-      }
-
+      // A10: refreshToken khong con bat buoc phai co san trong memory - sau khi reload trang
+      // no co the la null, va auth_api_handler.RefreshToken() se tu dong fallback sang cookie
+      // httpOnly (xem comment trong file do). Chi coi la het phien khi chinh API refresh that
+      // su that bai (catch ben duoi), khong doan truoc o day.
       try {
         console.log('Bắt đầu refresh token...');
 

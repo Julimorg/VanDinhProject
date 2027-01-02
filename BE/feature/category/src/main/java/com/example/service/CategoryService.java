@@ -120,11 +120,15 @@ public class CategoryService implements CategoryPublicService {
             throw new AppException(ErrorCode.CATEGORY_HAS_PRODUCTS);
         }
 
-        category.setCategoryImage(fileUploadService
+        // uploadImageIfPresent tra ve null khi khong co file moi - chi ghi de anh khi thuc su
+        // co anh moi, tranh xoa mat anh cu luc sua cac field khac ma khong kem anh.
+        String newCategoryImage = fileUploadService
                 .uploadImageIfPresent(
                         request.getCategoryImage(),
-                        request.getCategoryName())
-        );
+                        request.getCategoryName());
+        if (newCategoryImage != null) {
+            category.setCategoryImage(newCategoryImage);
+        }
 
         categoryMapper.updateCategory(category, request);
 

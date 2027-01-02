@@ -21,35 +21,18 @@ export const auth_api_handler = {
 
      RefreshToken: async (): Promise<IApiResponse<IRefreshTokenResponse>> => {
         const url = '/auth/refresh-token';
+        // A10: refreshToken khong con duoc luu localStorage nen sau khi reload trang, gia tri
+        // trong memory co the la null - trong truong hop do khong gui header Authorization,
+        // de CookieBearerTokenFilter o BE tu doc refresh_token tu cookie httpOnly thay the.
         const refreshToken = useAuthStore.getState().refreshToken;
 
-        if (!refreshToken) {
-        console.error('Không có refresh token trong store');
-        throw new Error('Không có refresh token');
-        }
-
-        console.log('Gửi yêu cầu refresh token:', { url, refreshToken });
-
-        try {
-        console.log('Bat dau refresh token nha');
         const res = await axiosClient.get<IApiResponse<IRefreshTokenResponse>>(url, {
-            headers: {
-            Authorization: `Bearer ${refreshToken}`,
-            },
+            headers: refreshToken ? { Authorization: `Bearer ${refreshToken}` } : {},
         });
-        console.log('Nhận response refresh token:', res.data);
         if (!res.data.data.accessToken) {
             throw new Error('Response refresh token không hợp lệ');
         }
         return res.data;
-        } catch (error) {
-        console.error('Lỗi khi gọi API refresh token:', {
-            // message: error.message,
-            // response: error.response?.data,
-            // status: error.response?.status,
-        });
-        throw error;
-        }
     },
 
     register: async (body: IRegisterRequest): Promise<IApiResponse<IRegisterResponse>> => {
@@ -67,13 +50,13 @@ export const auth_api_handler = {
         return res.data;
     },
 
-    verifyOtp: async (email: string, otp: number): Promise<IApiResponse<void>> => {
+    verifyOtp: async (email: string, otp: number): Promise<IApiResponse<{ resetToken: string }>> => {
         const url = `/reset-pass/verify-otp/${email}`;
         const res = await axiosClient.post(url, { otp });
         return res.data;
     },
 
-    changePassword: async (email: string, body: { password: string; newPassword: string }): Promise<IApiResponse<void>> => {
+    changePassword: async (email: string, body: { password: string; newPassword: string; resetToken: string }): Promise<IApiResponse<void>> => {
         const url = `/reset-pass/change-password/${email}`;
         const res = await axiosClient.patch(url, body);
         return res.data;
